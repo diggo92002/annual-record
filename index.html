@@ -99,21 +99,26 @@
     main { padding: 14px 10px 60px; }
     .card { padding: 14px 12px; }
     .stat .value { font-size: 22px; }
-    table.rwd, table.rwd tbody, table.rwd tr, table.rwd td { display: block; width: 100%; }
+    /* 條列式：第一行「標題＋金額」，第二行是灰色小字的其他資訊和按鈕 */
+    table.rwd, table.rwd tbody { display: block; width: 100%; }
     table.rwd thead { display: none; }
-    table.rwd tr { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; }
-    table.rwd td { border: 0; padding: 6px 0; display: flex; justify-content: space-between; align-items: center;
-                   gap: 12px; text-align: right; }
-    table.rwd td::before { content: attr(data-label); color: var(--muted); font-size: 13px; text-align: left; flex-shrink: 0; }
+    table.rwd tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 10px 2px;
+                   border-bottom: 1px solid var(--line); }
+    table.rwd tr::after { content: ''; flex-basis: 100%; height: 0; order: 3; } /* 換行：標題列和資訊列分開 */
+    table.rwd td { display: block; width: auto; padding: 0; border: 0; text-align: left; }
     table.rwd td:empty { display: none; }
-    table.rwd td.empty { display: block; text-align: center; }
-    table.rwd td.empty::before { content: none; }
-    table.rwd td.row-actions { justify-content: flex-end; gap: 8px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; }
-    table.rwd td input:not([type=checkbox]) { width: 60% !important; text-align: right; }
-    table.rwd tr.total-row { border: 2px solid var(--ink); }
-    table.rwd tr.total-row td { border: 0; }
-    table.rwd tr.total-row td:not([data-label]) { justify-content: flex-start; }
-    button.small { padding: 8px 14px; font-size: 14px; }
+    table.rwd td.m-lead { order: 0; }
+    table.rwd td.m-title { order: 1; flex: 1 1 0; min-width: 0; font-size: 16px; font-weight: bold; }
+    table.rwd td.m-amt { order: 2; font-weight: bold; text-align: right; white-space: nowrap; }
+    table.rwd td.m-sub { order: 4; font-size: 13px; color: var(--muted); }
+    table.rwd td.m-lab::before { content: attr(data-label) " "; font-size: 12px; }
+    table.rwd td.row-actions { order: 5; margin-left: auto; display: flex; gap: 8px; }
+    table.rwd td.empty { flex-basis: 100%; text-align: center; }
+    table.rwd td input:not([type=checkbox]) { width: 88px !important; padding: 4px 6px; font-size: 14px; text-align: right; }
+    table.rwd td.m-sub input:not([type=number]) { width: 120px !important; text-align: left; }
+    table.rwd tr.total-row { border-top: 2px solid var(--ink); border-bottom: 0; }
+    table.rwd tr.total-row td.m-title { font-size: 15px; }
+    button.small { padding: 6px 12px; font-size: 14px; }
   }
 </style>
 </head>
@@ -893,18 +898,32 @@ function render() {
   labelTables();
 }
 
-// 手機版卡片用：把表頭文字標到每一格的 data-label（有合併欄位時照實際欄位位置對應）
+// 手機版條列式：每個表格指定哪一欄當標題、哪一欄當右邊金額、哪些欄要加小標（欄位從 0 開始數）
+const MOBILE_LAYOUT = {
+  peopleList: { title: 0, amt: 4, labeled: [] },                 // 姓名｜距離生日
+  expList:    { title: 1, amt: 5, labeled: [] },                 // 項目名稱｜金額
+  insList:    { title: 1, amt: 5, labeled: [6, 7] },             // 保單名稱｜每期金額；年繳合計、繳費期滿加小標
+  redList:    { lead: 0, title: 1, amt: 4, labeled: [2, 3] }     // 包好勾選框｜姓名｜小計；金額、份數加小標
+};
 function labelTables() {
   document.querySelectorAll('table').forEach(t => {
     if (t.classList.contains('no-rwd')) return; // 小計表格欄位少，手機上維持表格
     const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
     if (!heads.length) return;
     t.classList.add('rwd');
+    const lay = MOBILE_LAYOUT[t.querySelector('tbody').id] || { title: 0, amt: -1, labeled: [] };
     t.querySelectorAll('tbody tr').forEach(tr => {
+      const isTotal = tr.classList.contains('total-row');
       let col = 0;
       [...tr.children].forEach(td => {
-        const isTotalText = tr.classList.contains('total-row') && !td.classList.contains('num');
-        if (!td.classList.contains('row-actions') && !td.classList.contains('empty') && !isTotalText) td.dataset.label = heads[col] || '';
+        td.classList.remove('m-lead', 'm-title', 'm-amt', 'm-sub', 'm-lab');
+        td.dataset.label = heads[col] || '';
+        if (td.classList.contains('row-actions') || td.classList.contains('empty')) { /* 按鈕、無資料列另外處理 */ }
+        else if (isTotal) td.classList.add(!td.classList.contains('num') ? 'm-title' : col === lay.amt ? 'm-amt' : 'm-sub', ...(td.classList.contains('num') && col !== lay.amt ? ['m-lab'] : []));
+        else if (col === lay.lead) td.classList.add('m-lead');
+        else if (col === lay.title) td.classList.add('m-title');
+        else if (col === lay.amt) td.classList.add('m-amt');
+        else td.classList.add('m-sub', ...(lay.labeled.includes(col) ? ['m-lab'] : []));
         col += td.colSpan || 1;
       });
     });
