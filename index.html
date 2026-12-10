@@ -4,6 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>年度紀錄：生日・保險・紅包</title>
+<!-- 圖示：瀏覽器分頁、手機「加到主畫面」用（圖檔不在時不影響使用） -->
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b6b4b">
+<meta name="apple-mobile-web-app-title" content="年度紀錄">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
   :root {
     /* 品牌色：依全域守則「品牌規範」 */
@@ -305,6 +312,12 @@
       <h2>編輯功能</h2>
       <p id="editModeText"></p>
       <button class="btn" id="editModeBtn"></button>
+    </div>
+    <div class="card">
+      <h2>分頁順序</h2>
+      <p class="hint" style="margin-top:0">用 ↑ ↓ 調整上方分頁的順序。總覽固定在最前面，備份固定在最後面。</p>
+      <table class="no-rwd"><tbody id="tabOrderList"></tbody></table>
+      <button class="btn secondary" id="tabOrderReset" style="margin-top:12px">恢復預設順序</button>
     </div>
     <div class="card">
       <h2>匯出／匯入</h2>
@@ -637,6 +650,36 @@ $('editModeBtn').onclick = () => {
   if (isViewOnly()) localStorage.removeItem(VIEW_KEY); else localStorage.setItem(VIEW_KEY, '1');
   applyViewMode(); render();
 };
+
+// ---------- 分頁順序（設定另外存，不放進資料，也不會被匯出） ----------
+const TAB_ORDER_KEY = 'annual-record-tab-order';
+const MOVABLE_TABS = ['people', 'expense', 'insurance', 'redenv']; // 總覽、備份固定不動
+function getTabOrder() {
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(TAB_ORDER_KEY)) || []; } catch (e) {}
+  const order = saved.filter(t => MOVABLE_TABS.includes(t));
+  MOVABLE_TABS.forEach(t => { if (!order.includes(t)) order.push(t); }); // 之後新增的分頁自動排到後面
+  return order;
+}
+function applyTabOrder() {
+  const nav = document.querySelector('nav'), backup = nav.querySelector('[data-tab=backup]');
+  const order = getTabOrder();
+  order.forEach(t => nav.insertBefore(nav.querySelector(`[data-tab=${t}]`), backup));
+  $('tabOrderList').innerHTML = order.map((t, i) => `<tr>
+      <td>${nav.querySelector(`[data-tab=${t}]`).textContent}</td>
+      <td class="num nowrap">
+        <button class="small" onclick="moveTab(${i},-1)" ${i === 0 ? 'disabled' : ''} aria-label="往前">↑</button>
+        <button class="small" onclick="moveTab(${i},1)" ${i === order.length - 1 ? 'disabled' : ''} aria-label="往後">↓</button>
+      </td></tr>`).join('');
+}
+function moveTab(i, dir) {
+  const order = getTabOrder();
+  [order[i], order[i + dir]] = [order[i + dir], order[i]];
+  localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(order));
+  applyTabOrder();
+}
+$('tabOrderReset').onclick = () => { localStorage.removeItem(TAB_ORDER_KEY); applyTabOrder(); };
+applyTabOrder();
 
 // ---------- 備份 ----------
 $('exportBtn').onclick = () => {

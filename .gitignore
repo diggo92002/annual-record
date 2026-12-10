@@ -1,4 +1,9 @@
-﻿# 只上傳 index.html，其他檔案留在本機（含個人資料與本機設定）
+﻿# 只上傳網頁和圖示，其他檔案留在本機（含個人資料與本機設定）
 *
 !index.html
 !.gitignore
+!favicon.png
+!icon-180.png
+!icon-192.png
+!icon-512.png
+!manifest.webmanifest
