@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年度紀錄：生日・保險・紅包</title>
+<style>
+  :root {
+    /* 品牌色：依全域守則「品牌規範」 */
+    --bg: #f7f6f1; --card: #fff; --ink: #17231d; --muted: #6c786f; --line: #e5e7df;
+    --primary: #1b6b4b; --primary-soft: #dff2e5; --lime: #cbe76b; --orange: #e98a58;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+         background: var(--bg); color: var(--ink); font-size: 16px; }
+  header { background: var(--primary); color: #fff; padding: 18px 20px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; opacity: .85; font-size: 14px; }
+  nav { display: flex; gap: 4px; padding: 0 12px; background: #fff; border-bottom: 1px solid var(--line);
+        overflow-x: auto; position: sticky; top: 0; z-index: 5; }
+  nav button { border: 0; background: none; padding: 14px 16px; font-size: 16px; cursor: pointer;
+               color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; font-family: inherit; }
+  nav button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: bold; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 14px 60px; }
+  section { display: none; }
+  section.active { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px;
+          scroll-margin-top: 64px; /* 捲到卡片時不被固定的分頁列蓋住 */ }
+  .card h2 { margin: 0 0 12px; font-size: 18px; }
+  .form-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 16px; }
+  .form-head h2 { margin: 0; }
+  button.toggle { padding: 5px 14px; border-radius: 16px; border: 1px solid var(--line); background: #fff; color: var(--muted);
+                  font-size: 14px; cursor: pointer; font-family: inherit; }
+  button.toggle[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .stat .label { font-size: 13px; color: var(--muted); }
+  .stat .value { font-size: 24px; font-weight: bold; margin-top: 4px; }
+  form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+  label { font-size: 13px; color: var(--muted); display: block; }
+  input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px;
+                  font-size: 16px; font-family: inherit; margin-top: 4px; background: #fff; }
+  button.btn { padding: 10px 16px; border: 0; border-radius: 6px; background: var(--primary); color: #fff;
+               font-size: 15px; cursor: pointer; font-family: inherit; }
+  button.btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  button.small { padding: 5px 10px; font-size: 13px; border-radius: 5px; border: 1px solid var(--line);
+                 background: #fff; cursor: pointer; font-family: inherit; }
+  button.small.del, button.btn.danger { border-color: var(--orange); color: var(--ink); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: left; font-size: 15px; }
+  th { font-size: 13px; color: var(--muted); font-weight: normal; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th, td.nowrap { white-space: nowrap; }
+  .table-wrap { overflow-x: auto; }
+  td input { margin: 0; padding: 6px 8px; }
+  .empty { color: var(--muted); text-align: center; padding: 20px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+  .tag.bday { background: var(--primary-soft); color: var(--primary); }
+  .tag.ins { background: var(--lime); color: var(--ink); }
+  .tag.soon { background: var(--orange); color: var(--ink); }
+  .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+  .month { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .month.now { border: 2px solid var(--primary); }
+  .month h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; }
+  .month h3 small { color: var(--primary); font-weight: normal; }
+  .month ul { list-style: none; padding: 0; margin: 0; font-size: 14px; }
+  .month li { padding: 3px 0; }
+  .total-row td { font-weight: bold; border-top: 2px solid var(--ink); }
+  .row-actions { white-space: nowrap; text-align: right; }
+  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .toolbar input { width: auto; margin: 0; }
+  .check { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+  tr.done td { color: var(--muted); text-decoration: line-through; }
+  tr.done td.keep { text-decoration: none; }
+  /* 隱藏編輯功能時：新增表單、編輯／刪除按鈕都不顯示 */
+  body.view-only .edit-only, body.view-only .row-actions { display: none !important; }
+  tr.paid td { color: var(--muted); }
+  .tag.paid { background: var(--line); color: var(--muted); }
+
+  /* 手機版：分頁列縮小間距；有表頭的表格改成一筆一張卡片 */
+  @media (max-width: 600px) {
+    header { padding: 14px 16px; }
+    nav { padding: 0 4px; gap: 0; justify-content: space-between; scrollbar-width: none; }
+    nav button { padding: 12px 8px; }
+    main { padding: 14px 10px 60px; }
+    .card { padding: 14px 12px; }
+    .stat .value { font-size: 22px; }
+    table.rwd, table.rwd tbody, table.rwd tr, table.rwd td { display: block; width: 100%; }
+    table.rwd thead { display: none; }
+    table.rwd tr { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin-bottom: 10px; }
+    table.rwd td { border: 0; padding: 6px 0; display: flex; justify-content: space-between; align-items: center;
+                   gap: 12px; text-align: right; }
+    table.rwd td::before { content: attr(data-label); color: var(--muted); font-size: 13px; text-align: left; flex-shrink: 0; }
+    table.rwd td:empty { display: none; }
+    table.rwd td.empty { display: block; text-align: center; }
+    table.rwd td.empty::before { content: none; }
+    table.rwd td.row-actions { justify-content: flex-end; gap: 8px; border-top: 1px solid var(--line); margin-top: 4px; padding-top: 10px; }
+    table.rwd td input:not([type=checkbox]) { width: 60% !important; text-align: right; }
+    table.rwd tr.total-row { border: 2px solid var(--ink); }
+    table.rwd tr.total-row td { border: 0; }
+    table.rwd tr.total-row td:not([data-label]) { justify-content: flex-start; }
+    button.small { padding: 8px 14px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>年度紀錄</h1>
+  <p>生日、保險費、紅包紀錄。資料僅存於本機瀏覽器。</p>
+</header>
+
+<nav>
+  <button data-tab="overview" class="active">總覽</button>
+  <button data-tab="people">人員與生日</button>
+  <button data-tab="expense">開銷</button>
+  <button data-tab="insurance">保險費</button>
+  <button data-tab="redenv">紅包</button>
+  <button data-tab="backup">備份</button>
+</nav>
+
+<main>
+  <!-- 總覽 -->
+  <section id="overview" class="active">
+    <div class="stats">
+      <div class="stat"><div class="label">記錄人數</div><div class="value" id="sPeople">0</div></div>
+      <div class="stat"><div class="label">保險年繳總額</div><div class="value" id="sIns">0</div></div>
+      <div class="stat"><div class="label">紅包總額（<span id="sRedName"></span>）</div><div class="value" id="sRed">0</div></div>
+      <div class="stat"><div class="label">本月要繳保費</div><div class="value" id="sMonthIns">0</div></div>
+      <div class="stat"><div class="label">今年總支出（開銷＋保險年繳）</div><div class="value" id="sTotalSpend">0</div></div>
+    </div>
+    <div class="card">
+      <h2>接下來 30 天</h2>
+      <table><tbody id="upcoming"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>12 個月一覽</h2>
+      <div class="months" id="months"></div>
+    </div>
+  </section>
+
+  <!-- 人員與生日 -->
+  <section id="people">
+    <div class="card edit-only">
+      <div class="form-head">
+        <h2 id="personFormTitle">新增人員</h2>
+        <button type="button" class="toggle" id="pLunarBtn" aria-pressed="false">農曆</button>
+      </div>
+      <form class="grid" id="personForm">
+        <input type="hidden" id="pId">
+        <input type="hidden" id="pCal" value="solar">
+        <div><label>姓名 *<input id="pName" required placeholder="例：王小明"></label></div>
+        <div><label>關係<input id="pRel" placeholder="例：姪子、同事" list="relList"></label></div>
+        <div><label><span id="pMonthLabel">生日月份</span><select id="pMonth"><option value="">—</option></select></label></div>
+        <div><label><span id="pDayLabel">生日日期</span><select id="pDay"><option value="">—</option></select></label></div>
+        <div><label>出生年（選填）<input id="pYear" type="number" min="1900" max="2100" placeholder="例：1990"></label></div>
+        <div><label>備註<input id="pNote" placeholder="例：喜歡甜點"></label></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" type="submit" id="pSubmit">新增</button>
+          <button class="btn secondary" type="button" id="pCancel" style="display:none">取消</button>
+        </div>
+      </form>
+      <datalist id="relList">
+        <option>老婆</option><option>爸爸</option><option>媽媽</option><option>兄弟</option><option>姊妹</option>
+        <option>兒子</option><option>女兒</option><option>姪子</option><option>姪女</option>
+        <option>外甥</option><option>外甥女</option><option>朋友</option><option>同事</option>
+      </datalist>
+    </div>
+    <div class="card">
+      <h2>人員名單（依生日排序）</h2>
+      <table>
+        <thead><tr><th>姓名</th><th>關係</th><th>生日</th><th>年齡</th><th>距離生日</th><th>備註</th><th></th></tr></thead>
+        <tbody id="peopleList"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 開銷 -->
+  <section id="expense">
+    <div class="stats">
+      <div class="stat"><div class="label">本月合計</div><div class="value" id="sExpMonth">0</div></div>
+      <div class="stat"><div class="label" id="sExpYearLabel">今年合計</div><div class="value" id="sExpYear">0</div></div>
+    </div>
+    <div class="card edit-only">
+      <h2 id="expFormTitle">新增開銷</h2>
+      <form class="grid" id="expForm">
+        <input type="hidden" id="eId">
+        <div><label>日期 *<input id="eDate" type="date" required></label></div>
+        <div><label>項目名稱 *<input id="eName" required placeholder="例：房屋稅"></label></div>
+        <div><label>類別<input id="eCat" list="expCatList" placeholder="例：稅金"></label></div>
+        <div><label>歸屬人<input id="eWho" list="expWhoList" placeholder="例：自己"></label></div>
+        <div><label>金額 *<input id="eAmt" type="number" min="0" required placeholder="例：8000"></label></div>
+        <div><label>付款方式<input id="ePay" list="expPayList" placeholder="例：信用卡"></label></div>
+        <div><label>備註<input id="eNote"></label></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" type="submit" id="eSubmit">新增</button>
+          <button class="btn secondary" type="button" id="eCancel" style="display:none">取消</button>
+        </div>
+      </form>
+      <datalist id="expCatList"></datalist><datalist id="expWhoList"></datalist><datalist id="expPayList"></datalist>
+      <p class="hint">類別、歸屬人、付款方式可自由輸入，輸入過的會出現在下拉選單。</p>
+    </div>
+    <div class="split">
+      <div class="card"><h2 id="expCatTitle">今年各類別小計</h2>
+        <table class="no-rwd"><tbody id="expCatSum"></tbody></table></div>
+      <div class="card"><h2 id="expWhoTitle">今年各歸屬人小計</h2>
+        <table class="no-rwd"><tbody id="expWhoSum"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="form-head">
+        <h2 id="expListTitle">開銷明細</h2>
+        <select id="expYear" style="width:auto;margin:0;display:none" aria-label="年份"></select>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th>日期</th><th>項目名稱</th><th>類別</th><th>歸屬人</th><th>付款方式</th><th class="num">金額</th><th>備註</th><th></th></tr></thead>
+        <tbody id="expList"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- 保險 -->
+  <section id="insurance">
+    <div class="card edit-only">
+      <h2 id="insFormTitle">新增保單</h2>
+      <form class="grid" id="insForm">
+        <input type="hidden" id="iId">
+        <div><label>保險公司<input id="iCompany" list="companyList" placeholder="例：國泰人壽"></label></div>
+        <div><label>保單名稱 *<input id="iName" required placeholder="例：真安心醫療險"></label></div>
+        <div><label>被保險人<input id="iWho" list="peopleNames" placeholder="例：媽媽"></label></div>
+        <div><label>繳費方式<select id="iFreq">
+          <option value="12">年繳</option><option value="6">半年繳</option>
+          <option value="3">季繳</option><option value="1">月繳</option>
+        </select></label></div>
+        <div><label>繳款日期</label>
+          <div style="display:flex;gap:6px"><select id="iMonth" required aria-label="繳款月份"></select><select id="iDay" aria-label="繳款日"></select></div></div>
+        <div><label>每期金額 *<input id="iAmt" type="number" min="0" required placeholder="例：12000"></label></div>
+        <div><label>繳費期滿日<input id="iEnd" type="date"></label></div>
+        <div><label>備註<input id="iNote" placeholder="例：信用卡自動扣款"></label></div>
+        <div style="display:flex;gap:8px">
+          <button class="btn" type="submit" id="iSubmit">新增</button>
+          <button class="btn secondary" type="button" id="iCancel" style="display:none">取消</button>
+        </div>
+      </form>
+      <datalist id="peopleNames"></datalist>
+      <datalist id="companyList"></datalist>
+      <p class="hint">繳款日期：半年繳、季繳時選其中一期的日期即可，其他期會自動算出；月繳只需選日。</p>
+      <p class="hint">繳費期滿日：最後一期繳完的日期。過了這天會標示「已繳清」，不再提醒，也不計入年繳總額。不填代表持續繳費。</p>
+    </div>
+    <div class="card">
+      <h2>保單列表</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>保險公司</th><th>保單名稱</th><th>被保險人</th><th>繳費方式</th><th>繳款日期</th><th class="num">每期金額</th><th class="num">年繳合計</th><th>繳費期滿</th><th>備註</th><th></th></tr></thead>
+        <tbody id="insList"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- 紅包 -->
+  <section id="redenv">
+    <div class="card edit-only">
+      <div class="toolbar">
+        <label style="display:flex;align-items:center;gap:6px;margin:0">紅包場合：
+          <select id="rEvent" style="width:auto;margin:0"></select></label>
+        <button class="small edit-only" id="rAddEvent">＋ 新增場合</button>
+        <button class="small edit-only" id="rRenameEvent">改名</button>
+        <button class="small del edit-only" id="rDelEvent">刪除場合</button>
+      </div>
+      <p class="hint edit-only">各場合分開記錄，每人金額可自訂。</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="label">要包的人數</div><div class="value" id="rCount">0</div></div>
+      <div class="stat"><div class="label">總金額</div><div class="value" id="rTotal">0</div></div>
+      <div class="stat"><div class="label">已包好</div><div class="value" id="rDone">0</div></div>
+      <div class="stat"><div class="label">還沒包的金額</div><div class="value" id="rLeft">0</div></div>
+    </div>
+    <div class="card edit-only">
+      <h2>新增紅包對象</h2>
+      <form class="grid" id="redForm">
+        <div><label>姓名 *<input id="rName" required list="peopleNames" placeholder="可從人員名單選，也可直接輸入"></label></div>
+        <div><label>金額 *<input id="rAmt" type="number" min="0" required placeholder="例：2000"></label></div>
+        <div><label>份數<input id="rQty" type="number" min="1" value="1"></label></div>
+        <div><label>備註<input id="rNote" placeholder="例：初二回娘家給"></label></div>
+        <div><button class="btn" type="submit">加入</button></div>
+      </form>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="small" id="rAddAll">加入人員名單中尚未加入者</button>
+        <button class="small" id="rCopyPrev">從其他場合複製名單與金額</button>
+      </div>
+      <p class="hint">份數：同金額包多份時使用。小計＝金額 × 份數。</p>
+    </div>
+    <div class="card">
+      <h2 id="redListTitle">紅包名單</h2>
+      <table>
+        <thead><tr><th>包好</th><th>姓名</th><th class="num">金額</th><th class="num">份數</th><th class="num">小計</th><th>備註</th><th></th></tr></thead>
+        <tbody id="redList"></tbody>
+      </table>
+      <p class="hint edit-only">金額、份數、備註可直接修改，自動儲存。</p>
+    </div>
+  </section>
+
+  <!-- 備份 -->
+  <section id="backup">
+    <div class="card">
+      <h2>編輯功能</h2>
+      <p id="editModeText"></p>
+      <button class="btn" id="editModeBtn"></button>
+    </div>
+    <div class="card">
+      <h2>匯出／匯入</h2>
+      <p>資料僅存於本機瀏覽器。清除瀏覽器資料或換電腦前，請先匯出備份。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="exportBtn">匯出備份檔 (.json)</button>
+        <button class="btn secondary" id="importBtn">匯入備份檔</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+      </div>
+    </div>
+    <div class="card">
+      <h2>清除全部資料</h2>
+      <p class="hint">會刪除所有人員、保單和紅包紀錄，無法復原。</p>
+      <button class="btn secondary danger" id="clearBtn">清除全部資料</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const KEY = 'annual-record-v1';
+const FREQ = { 12: '年繳', 6: '半年繳', 3: '季繳', 1: '月繳' };
+const fmt = n => 'NT$ ' + Math.round(Number(n) || 0).toLocaleString('zh-TW');
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let data = load();
+let currentEvent = data.events[0]?.id;
+
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d && d.people) return withDefaults(d);
+  } catch (e) {}
+  const y = new Date().getFullYear() + 1;
+  return { people: [], insurance: [], expenses: [], events: [{ id: uid(), name: y + ' 過年紅包', items: [] }] };
+}
+function withDefaults(d) { if (!Array.isArray(d.expenses)) d.expenses = []; return d; } // 舊資料、舊備份沒有開銷清單時補上空的
+function save() { localStorage.setItem(KEY, JSON.stringify(data)); render(); }
+
+// ---------- 分頁 ----------
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('section').forEach(s => s.classList.toggle('active', s.id === b.dataset.tab));
+});
+
+// ---------- 下拉選單 ----------
+function fillSelect(el, from, to, suffix, blank) {
+  el.innerHTML = (blank ? '<option value="">—</option>' : '') +
+    Array.from({ length: to - from + 1 }, (_, i) => `<option value="${from + i}">${from + i}${suffix}</option>`).join('');
+}
+fillSelect($('pMonth'), 1, 12, ' 月', true);
+fillSelect($('pDay'), 1, 31, ' 日', true);
+fillSelect($('iMonth'), 1, 12, ' 月');
+fillSelect($('iDay'), 1, 31, ' 日', true);
+
+// ---------- 日期計算 ----------
+const today = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
+const ymd = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+const tpeToday = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Taipei' }).format(new Date()); // 台灣時間 YYYY-MM-DD
+function nextDate(m, d) { // 下一次（含今天）的 m 月 d 日
+  const t = today();
+  let next = new Date(t.getFullYear(), m - 1, d);
+  if (next < t) next = new Date(t.getFullYear() + 1, m - 1, d);
+  return next;
+}
+function daysUntil(m, d) { return Math.round((nextDate(m, d) - today()) / 86400000); }
+const isPaidOff = i => !!i.endDate && i.endDate < tpeToday(); // 過了繳費期滿日 = 已繳清
+function paysIn(i, m) { // 這張保單在「接下來 12 個月中的 m 月」要不要繳（本月起算，已過的月份算明年）
+  if (!insMonths(i).includes(m)) return false;
+  if (!i.endDate) return true;
+  const t = today(), y = m >= t.getMonth() + 1 ? t.getFullYear() : t.getFullYear() + 1;
+  return ymd(new Date(y, m - 1, i.day || 1)) <= i.endDate;
+}
+const insLabel = i => (i.company ? i.company + ' ' : '') + i.name;
+
+// ---------- 農曆換算（不連網，資料直接寫在這裡） ----------
+// 1900–2100 每年一個數字：最低 4 bit＝閏幾月（0 為無閏月）；bit 15～4 依序代表正月～十二月是否為大月（30 天）；bit 16＝閏月是否為大月
+const LUNAR_INFO = [
+  0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2, // 1900
+  0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977, // 1910
+  0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970, // 1920
+  0x06566,0x0d4a0,0x0ea50,0x16a95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950, // 1930
+  0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557, // 1940
+  0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0, // 1950
+  0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0, // 1960
+  0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6, // 1970
+  0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570, // 1980
+  0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x05ac0,0x0ab60,0x096d5,0x092e0, // 1990
+  0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5, // 2000
+  0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930, // 2010
+  0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530, // 2020
+  0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45, // 2030
+  0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0, // 2040
+  0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0, // 2050
+  0x092e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4, // 2060
+  0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0, // 2070
+  0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160, // 2080
+  0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252, // 2090
+  0x0d520                                                                           // 2100
+];
+const LUNAR_BASE = Date.UTC(1900, 0, 31); // 農曆 1900 年正月初一
+const LUNAR_MONTHS = ['正月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+const lunarDayName = d => d === 10 ? '初十' : d === 20 ? '二十' : d === 30 ? '三十'
+  : ['初', '十', '廿'][Math.floor((d - 1) / 10)] + '一二三四五六七八九'[(d - 1) % 10];
+const lunarLeapMonth = y => LUNAR_INFO[y - 1900] & 0xf;
+const lunarLeapDays = y => lunarLeapMonth(y) ? (LUNAR_INFO[y - 1900] & 0x10000 ? 30 : 29) : 0;
+const lunarMonthDays = (y, m) => LUNAR_INFO[y - 1900] & (0x10000 >> m) ? 30 : 29;
+function lunarYearDays(y) {
+  let s = 348;
+  for (let b = 0x8000; b > 0x8; b >>= 1) if (LUNAR_INFO[y - 1900] & b) s++;
+  return s + lunarLeapDays(y);
+}
+// 農曆 y 年 m 月 d 日 → 國曆日期。isLeap：閏月出生；該年沒有這個閏月時，過正常的那個月
+function lunarToSolar(y, m, d, isLeap) {
+  if (y < 1900 || y > 2100) return null;
+  let off = 0;
+  for (let i = 1900; i < y; i++) off += lunarYearDays(i);
+  const leap = lunarLeapMonth(y);
+  for (let i = 1; i < m; i++) { off += lunarMonthDays(y, i); if (i === leap) off += lunarLeapDays(y); }
+  let days = lunarMonthDays(y, m);
+  if (isLeap && leap === m) { off += days; days = lunarLeapDays(y); }
+  off += Math.min(d, days) - 1; // 生日是三十、但那個月只有 29 天時，過廿九
+  const u = new Date(LUNAR_BASE + off * 86400000);
+  return new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate());
+}
+
+// ---------- 生日（國曆、農曆共用） ----------
+const isLunar = p => p.cal === 'lunar'; // 舊資料沒有 cal 欄位 = 國曆
+function nextBirthday(p) { // 下一次（含今天）生日：{ date: 國曆日期, year: 這次生日屬於哪一年（農曆生日為農曆年） }
+  if (!p.month || !p.day) return null;
+  const t = today(), m = Number(p.month), d = Number(p.day);
+  if (!isLunar(p)) { const date = nextDate(m, d); return { date, year: date.getFullYear() }; }
+  for (let y = t.getFullYear() - 1; y <= t.getFullYear() + 1; y++) {
+    const date = lunarToSolar(y, m, d, false);
+    if (date && date >= t) return { date, year: y };
+  }
+  return null;
+}
+const bdayDays = p => { const n = nextBirthday(p); return n ? Math.round((n.date - today()) / 86400000) : null; };
+function bdayText(p) {
+  if (!p.month) return '';
+  if (!isLunar(p)) return p.month + ' 月' + (p.day ? ' ' + p.day + ' 日' : '');
+  const n = nextBirthday(p);
+  return n ? `${n.date.getMonth() + 1} 月 ${n.date.getDate()} 日` : ''; // 農曆生日顯示換算後的下一次國曆日期
+}
+function insMonths(i) { // 這張保單在哪些月份要繳
+  const f = Number(i.freq), out = [];
+  for (let k = 0; k < 12 / f; k++) out.push(((Number(i.month) - 1 + k * f) % 12) + 1);
+  return out.sort((a, b) => a - b);
+}
+
+// ---------- 人員 ----------
+$('personForm').onsubmit = e => {
+  e.preventDefault();
+  const p = {
+    id: $('pId').value || uid(), name: $('pName').value.trim(), rel: $('pRel').value.trim(),
+    cal: $('pCal').value === 'lunar' ? 'lunar' : 'solar',
+    month: $('pMonth').value, day: $('pDay').value, year: $('pYear').value, note: $('pNote').value.trim()
+  };
+  const idx = data.people.findIndex(x => x.id === p.id);
+  if (idx >= 0) data.people[idx] = p; else data.people.push(p);
+  resetPersonForm(); save();
+};
+$('pCancel').onclick = resetPersonForm;
+// 「農曆」按鈕：按下 = 農曆（月份、日期選單換成正月～十二月、初一～三十）；沒按 = 國曆
+function setBirthdayType(cal) {
+  const lunar = cal === 'lunar', m = $('pMonth').value, d = $('pDay').value;
+  $('pCal').value = lunar ? 'lunar' : 'solar';
+  $('pLunarBtn').setAttribute('aria-pressed', lunar);
+  $('pMonthLabel').textContent = lunar ? '農曆月份' : '生日月份';
+  $('pDayLabel').textContent = lunar ? '農曆日期' : '生日日期';
+  if (lunar) {
+    $('pMonth').innerHTML = '<option value="">—</option>' + LUNAR_MONTHS.map((n, i) => `<option value="${i + 1}">${n}</option>`).join('');
+    $('pDay').innerHTML = '<option value="">—</option>' + Array.from({ length: 30 }, (_, i) => `<option value="${i + 1}">${lunarDayName(i + 1)}</option>`).join('');
+  } else {
+    fillSelect($('pMonth'), 1, 12, ' 月', true); fillSelect($('pDay'), 1, 31, ' 日', true);
+  }
+  $('pMonth').value = m; $('pDay').value = d; // 切換時保留已選的數字
+}
+$('pLunarBtn').onclick = () => setBirthdayType($('pCal').value === 'lunar' ? 'solar' : 'lunar');
+function resetPersonForm() {
+  $('personForm').reset(); $('pId').value = ''; setBirthdayType('solar');
+  $('personFormTitle').textContent = '新增人員'; $('pSubmit').textContent = '新增'; $('pCancel').style.display = 'none';
+}
+function editPerson(id) {
+  const p = data.people.find(x => x.id === id);
+  $('pId').value = p.id; $('pName').value = p.name; $('pRel').value = p.rel;
+  setBirthdayType(isLunar(p) ? 'lunar' : 'solar');
+  $('pMonth').value = p.month; $('pDay').value = p.day; $('pYear').value = p.year; $('pNote').value = p.note;
+  $('personFormTitle').textContent = '編輯：' + p.name; $('pSubmit').textContent = '儲存'; $('pCancel').style.display = '';
+  $('personForm').closest('.card').scrollIntoView({ behavior: 'smooth' });
+}
+function delPerson(id) {
+  const p = data.people.find(x => x.id === id);
+  if (confirm(`確定刪除「${p.name}」？`)) { data.people = data.people.filter(x => x.id !== id); save(); }
+}
+
+// ---------- 保險 ----------
+$('insForm').onsubmit = e => {
+  e.preventDefault();
+  const i = {
+    id: $('iId').value || uid(), company: $('iCompany').value.trim(), name: $('iName').value.trim(), who: $('iWho').value.trim(),
+    freq: $('iFreq').value, month: $('iMonth').value, day: $('iDay').value,
+    amount: Number($('iAmt').value) || 0, endDate: $('iEnd').value, note: $('iNote').value.trim()
+  };
+  const idx = data.insurance.findIndex(x => x.id === i.id);
+  if (idx >= 0) data.insurance[idx] = i; else data.insurance.push(i);
+  resetInsForm(); save();
+};
+$('iCancel').onclick = resetInsForm;
+function resetInsForm() {
+  $('insForm').reset(); $('iId').value = '';
+  $('insFormTitle').textContent = '新增保單'; $('iSubmit').textContent = '新增'; $('iCancel').style.display = 'none';
+}
+function editIns(id) {
+  const i = data.insurance.find(x => x.id === id);
+  $('iId').value = i.id; $('iCompany').value = i.company || ''; $('iName').value = i.name; $('iWho').value = i.who; $('iFreq').value = i.freq;
+  $('iMonth').value = i.month; $('iDay').value = i.day; $('iAmt').value = i.amount; $('iEnd').value = i.endDate || ''; $('iNote').value = i.note;
+  $('insFormTitle').textContent = '編輯：' + insLabel(i); $('iSubmit').textContent = '儲存'; $('iCancel').style.display = '';
+  $('insForm').closest('.card').scrollIntoView({ behavior: 'smooth' });
+}
+function delIns(id) {
+  const i = data.insurance.find(x => x.id === id);
+  if (confirm(`確定刪除保單「${insLabel(i)}」？`)) { data.insurance = data.insurance.filter(x => x.id !== id); save(); }
+}
+
+// ---------- 開銷 ----------
+let expYear = Number(tpeToday().slice(0, 4)); // 明細和年度統計顯示哪一年（預設今年）
+const resetExpForm = () => {
+  $('expForm').reset(); $('eId').value = ''; $('eDate').value = tpeToday(); // 日期預設今天（台灣時間）
+  $('expFormTitle').textContent = '新增開銷'; $('eSubmit').textContent = '新增'; $('eCancel').style.display = 'none';
+};
+$('expForm').onsubmit = e => {
+  e.preventDefault();
+  const x = {
+    id: $('eId').value || uid(), date: $('eDate').value, name: $('eName').value.trim(), cat: $('eCat').value.trim(),
+    who: $('eWho').value.trim(), amount: Number($('eAmt').value) || 0, pay: $('ePay').value.trim(), note: $('eNote').value.trim()
+  };
+  const idx = data.expenses.findIndex(y => y.id === x.id);
+  if (idx >= 0) data.expenses[idx] = x; else data.expenses.push(x);
+  expYear = Number(x.date.slice(0, 4)); // 新增後跳到那一年，馬上看得到
+  resetExpForm(); save();
+};
+$('eCancel').onclick = resetExpForm;
+$('expYear').onchange = e => { expYear = Number(e.target.value); render(); };
+function editExp(id) {
+  const x = data.expenses.find(y => y.id === id);
+  $('eId').value = x.id; $('eDate').value = x.date; $('eName').value = x.name; $('eCat').value = x.cat;
+  $('eWho').value = x.who; $('eAmt').value = x.amount; $('ePay').value = x.pay; $('eNote').value = x.note;
+  $('expFormTitle').textContent = '編輯：' + x.name; $('eSubmit').textContent = '儲存'; $('eCancel').style.display = '';
+  $('expForm').closest('.card').scrollIntoView({ behavior: 'smooth' });
+}
+function delExp(id) {
+  const x = data.expenses.find(y => y.id === id);
+  if (confirm(`確定刪除「${x.name}」？`)) { data.expenses = data.expenses.filter(y => y.id !== id); save(); }
+}
+resetExpForm();
+
+// ---------- 紅包 ----------
+const ev =() => data.events.find(e => e.id === currentEvent) || data.events[0];
+$('rEvent').onchange = e => { currentEvent = e.target.value; render(); };
+$('rAddEvent').onclick = () => {
+  const name = prompt('場合名稱（例：2027 過年紅包、表妹婚禮）');
+  if (!name) return;
+  const e = { id: uid(), name: name.trim(), items: [] };
+  data.events.unshift(e); currentEvent = e.id; save();
+};
+$('rRenameEvent').onclick = () => {
+  const name = prompt('新名稱', ev().name);
+  if (name) { ev().name = name.trim(); save(); }
+};
+$('rDelEvent').onclick = () => {
+  if (data.events.length <= 1) return alert('至少需保留一個場合。');
+  if (!confirm(`確定刪除場合「${ev().name}」和裡面的所有紀錄？`)) return;
+  data.events = data.events.filter(e => e.id !== currentEvent); currentEvent = data.events[0].id; save();
+};
+$('redForm').onsubmit = e => {
+  e.preventDefault();
+  ev().items.push({ id: uid(), name: $('rName').value.trim(), amount: Number($('rAmt').value) || 0,
+                    qty: Math.max(1, Number($('rQty').value) || 1), note: $('rNote').value.trim(), done: false });
+  $('redForm').reset(); $('rQty').value = 1; $('rName').focus(); save();
+};
+$('rAddAll').onclick = () => {
+  const have = new Set(ev().items.map(i => i.name));
+  const add = data.people.filter(p => !have.has(p.name));
+  if (!add.length) return alert('人員名單已全部加入此場合。');
+  const amt = Number(prompt(`將加入 ${add.length} 人。請輸入預設金額（之後可個別修改）：`, '0'));
+  if (isNaN(amt)) return;
+  add.forEach(p => ev().items.push({ id: uid(), name: p.name, amount: amt, qty: 1, note: p.rel || '', done: false }));
+  save();
+};
+$('rCopyPrev').onclick = () => {
+  const others = data.events.filter(e => e.id !== currentEvent);
+  if (!others.length) return alert('無其他場合可複製。');
+  const list = others.map((e, i) => `${i + 1}. ${e.name}（${e.items.length} 人）`).join('\n');
+  const n = Number(prompt('輸入要複製的場合編號：\n' + list));
+  const src = others[n - 1];
+  if (!src) return;
+  const have = new Set(ev().items.map(i => i.name));
+  src.items.filter(i => !have.has(i.name))
+    .forEach(i => ev().items.push({ ...i, id: uid(), done: false }));
+  save();
+};
+function updRed(id, field, val) {
+  const it = ev().items.find(x => x.id === id);
+  if (field === 'amount') it.amount = Number(val) || 0;
+  else if (field === 'qty') it.qty = Math.max(1, Number(val) || 1);
+  else if (field === 'done') it.done = val;
+  else it[field] = val;
+  save();
+}
+function delRed(id) {
+  const it = ev().items.find(x => x.id === id);
+  if (confirm(`從名單移除「${it.name}」？`)) { ev().items = ev().items.filter(x => x.id !== id); save(); }
+}
+
+// ---------- 隱藏編輯功能（設定另外存，不放進資料，也不會被匯出） ----------
+const VIEW_KEY = 'annual-record-view-only';
+const isViewOnly = () => localStorage.getItem(VIEW_KEY) === '1';
+function applyViewMode() {
+  const v = isViewOnly();
+  document.body.classList.toggle('view-only', v);
+  $('editModeText').textContent = v
+    ? '目前：編輯功能已隱藏，只顯示資料。要新增或修改時，按下方按鈕開啟。'
+    : '目前：編輯功能開啟。平常不需修改時，可按下方按鈕隱藏新增表單和編輯、刪除按鈕。';
+  $('editModeBtn').textContent = v ? '開啟編輯功能' : '隱藏編輯功能';
+}
+$('editModeBtn').onclick = () => {
+  if (isViewOnly()) localStorage.removeItem(VIEW_KEY); else localStorage.setItem(VIEW_KEY, '1');
+  applyViewMode(); render();
+};
+
+// ---------- 備份 ----------
+$('exportBtn').onclick = () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '年度紀錄備份_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (!d.people || !d.insurance || !d.events) throw 0;
+      if (!confirm('匯入會覆蓋目前所有資料，確定嗎？')) return;
+      data = withDefaults(d); currentEvent = data.events[0]?.id; save(); alert('匯入完成。');
+    } catch (err) { alert('檔案格式不正確。'); }
+  };
+  r.readAsText(f); e.target.value = '';
+};
+$('clearBtn').onclick = () => {
+  if (confirm('確定清除全部資料？建議先匯出備份。') && confirm('再次確認：清除全部資料，無法復原。')) {
+    localStorage.removeItem(KEY); data = load(); currentEvent = data.events[0].id; save();
+  }
+};
+
+// ---------- 畫面 ----------
+function render() {
+  const curM = new Date().getMonth() + 1;
+
+  // 人員名稱清單（自動完成用）
+  $('peopleNames').innerHTML = data.people.map(p => `<option value="${esc(p.name)}">`).join('');
+
+  // 人員
+  const people = [...data.people].sort((a, b) => (bdayDays(a) ?? 999) - (bdayDays(b) ?? 999));
+  $('peopleList').innerHTML = people.length ? people.map(p => {
+    const n = nextBirthday(p), du = n ? bdayDays(p) : null, has = !!n;
+    // 年齡：下次生日那年 − 出生年，生日還沒到就再減 1（農曆生日用農曆年計）
+    const age = p.year && n ? n.year - Number(p.year) - (du > 0 ? 1 : 0) : '';
+    return `<tr>
+      <td><b>${esc(p.name)}</b></td><td>${esc(p.rel)}</td>
+      <td>${bdayText(p)}</td>
+      <td>${age !== '' ? age + ' 歲' : ''}</td>
+      <td>${has ? (du === 0 ? '<span class="tag bday">今天</span>' : du <= 30 ? `<span class="tag soon">${du} 天後</span>` : du + ' 天後') : ''}</td>
+      <td>${esc(p.note)}</td>
+      <td class="row-actions"><button class="small" onclick="editPerson('${p.id}')">編輯</button>
+        <button class="small del" onclick="delPerson('${p.id}')">刪除</button></td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="empty">尚無人員</td></tr>';
+
+  // 保險
+  const companies = new Set(['國泰人壽', '富邦人壽', '南山人壽', '新光人壽', '台灣人壽', '中國人壽', '凱基人壽', '全球人壽', '三商美邦人壽', '遠雄人壽', '安聯人壽', '保誠人壽']);
+  data.insurance.forEach(i => i.company && companies.add(i.company));
+  $('companyList').innerHTML = [...companies].map(c => `<option value="${esc(c)}">`).join('');
+
+  let insYear = 0;
+  const activeIns = data.insurance.filter(i => !isPaidOff(i)); // 還在繳費的保單
+  const ins = [...data.insurance].sort((a, b) => isPaidOff(a) - isPaidOff(b) || a.month - b.month); // 已繳清排最後
+  $('insList').innerHTML = ins.length ? ins.map(i => {
+    const paid = isPaidOff(i), yearly = i.amount * (12 / i.freq);
+    if (!paid) insYear += yearly;
+    const left = i.endDate && !paid ? Number(i.endDate.slice(0, 4)) - Number(tpeToday().slice(0, 4)) : null;
+    const endCell = !i.endDate ? '持續繳費'
+      : paid ? `${i.endDate} <span class="tag paid">已繳清</span>`
+      : `${i.endDate}${left > 0 ? '（剩 ' + left + ' 年）' : '（今年期滿）'}`;
+    return `<tr class="${paid ? 'paid' : ''}"><td class="nowrap">${esc(i.company)}</td><td><b>${esc(i.name)}</b></td><td class="nowrap">${esc(i.who)}</td><td class="nowrap">${FREQ[i.freq]}</td>
+      <td class="nowrap">${i.freq == 1 ? '每月' : insMonths(i).join('、') + ' 月'}${i.day ? ' ' + i.day + ' 日' : ''}</td>
+      <td class="num">${fmt(i.amount)}</td><td class="num">${paid ? '—' : fmt(yearly)}</td><td class="nowrap">${endCell}</td><td>${esc(i.note)}</td>
+      <td class="row-actions"><button class="small" onclick="editIns('${i.id}')">編輯</button>
+        <button class="small del" onclick="delIns('${i.id}')">刪除</button></td></tr>`;
+  }).join('') + `<tr class="total-row"><td colspan="6">合計（不含已繳清）</td><td class="num">${fmt(insYear)}</td><td colspan="3"></td></tr>`
+    : '<tr><td colspan="10" class="empty">尚無保單</td></tr>';
+
+  // 紅包
+  if (!data.events.find(e => e.id === currentEvent)) currentEvent = data.events[0].id;
+  $('rEvent').innerHTML = data.events.map(e => `<option value="${e.id}" ${e.id === currentEvent ? 'selected' : ''}>${esc(e.name)}</option>`).join('');
+  const items = ev().items;
+  let total = 0, count = 0, done = 0, left = 0;
+  items.forEach(i => { const s = i.amount * i.qty; total += s; count += i.qty; if (i.done) done += i.qty; else left += s; });
+  const viewOnly = isViewOnly(); // 隱藏編輯功能時，金額、份數、備註顯示成純文字（「包好」勾選框保留）
+  $('redListTitle').textContent = '紅包名單（' + ev().name + '）'; // 場合選單隱藏時，從標題看得出是哪個場合
+  $('redList').innerHTML = items.length ? items.map(i => `<tr class="${i.done ? 'done' : ''}">
+      <td class="keep"><input type="checkbox" class="check" ${i.done ? 'checked' : ''} onchange="updRed('${i.id}','done',this.checked)"></td>
+      <td><b>${esc(i.name)}</b></td>
+      <td class="num ${viewOnly ? '' : 'keep'}">${viewOnly ? fmt(i.amount) : `<input type="number" min="0" value="${i.amount}" style="width:110px;text-align:right" onchange="updRed('${i.id}','amount',this.value)">`}</td>
+      <td class="num ${viewOnly ? '' : 'keep'}">${viewOnly ? i.qty : `<input type="number" min="1" value="${i.qty}" style="width:70px;text-align:right" onchange="updRed('${i.id}','qty',this.value)">`}</td>
+      <td class="num">${fmt(i.amount * i.qty)}</td>
+      <td class="${viewOnly ? '' : 'keep'}">${viewOnly ? esc(i.note) : `<input value="${esc(i.note)}" onchange="updRed('${i.id}','note',this.value)">`}</td>
+      <td class="row-actions keep"><button class="small del" onclick="delRed('${i.id}')">移除</button></td></tr>`).join('')
+    + `<tr class="total-row"><td></td><td>合計</td><td></td><td class="num">${count}</td><td class="num">${fmt(total)}</td><td colspan="2"></td></tr>`
+    : '<tr><td colspan="7" class="empty">尚無紅包對象</td></tr>';
+  $('rCount').textContent = count + ' 份';
+  $('rTotal').textContent = fmt(total);
+  $('rDone').textContent = done + ' / ' + count;
+  $('rLeft').textContent = fmt(left);
+
+  // 總覽數字
+  $('sPeople').textContent = data.people.length + ' 人';
+  $('sIns').textContent = fmt(insYear);
+  $('sRedName').textContent = ev().name;
+  $('sRed').textContent = fmt(total);
+  const monthIns = activeIns.filter(i => paysIn(i, curM)).reduce((s, i) => s + i.amount, 0);
+  $('sMonthIns').textContent = fmt(monthIns);
+
+  // 開銷
+  const tToday = tpeToday(), thisYear = tToday.slice(0, 4), thisMonth = tToday.slice(0, 7);
+  const sumOf = list => list.reduce((s, x) => s + x.amount, 0);
+  const uniq = arr => [...new Set(arr.filter(Boolean))];
+  const opts = arr => arr.map(v => `<option value="${esc(v)}">`).join('');
+  $('expCatList').innerHTML = opts(uniq(data.expenses.map(x => x.cat)));
+  $('expWhoList').innerHTML = opts(uniq([...data.expenses.map(x => x.who), ...data.people.map(p => p.name)]));
+  $('expPayList').innerHTML = opts(uniq(data.expenses.map(x => x.pay)));
+  const years = uniq([thisYear, ...data.expenses.map(x => x.date.slice(0, 4))]).sort().reverse();
+  $('expYear').innerHTML = years.map(y => `<option value="${y}" ${y == expYear ? 'selected' : ''}>${y} 年</option>`).join('');
+  $('expYear').style.display = years.length > 1 ? '' : 'none'; // 只有一個年份時不顯示選單
+  const isThis = String(expYear) === thisYear, yearLabel = isThis ? '今年' : expYear + ' 年';
+  const yearList = data.expenses.filter(x => x.date.slice(0, 4) == expYear).sort((a, b) => b.date.localeCompare(a.date));
+  $('sExpMonth').textContent = fmt(sumOf(data.expenses.filter(x => x.date.slice(0, 7) === thisMonth)));
+  $('sExpYearLabel').textContent = yearLabel + '合計';
+  $('sExpYear').textContent = fmt(sumOf(yearList));
+  $('expCatTitle').textContent = yearLabel + '各類別小計';
+  $('expWhoTitle').textContent = yearLabel + '各歸屬人小計';
+  const groupRows = key => {
+    const g = {};
+    yearList.forEach(x => { const k = x[key] || '未填'; g[k] = (g[k] || 0) + x.amount; });
+    const rows = Object.entries(g).sort((a, b) => b[1] - a[1]);
+    return rows.length ? rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${fmt(v)}</td></tr>`).join('')
+      : '<tr><td class="empty">尚無開銷</td></tr>';
+  };
+  $('expCatSum').innerHTML = groupRows('cat');
+  $('expWhoSum').innerHTML = groupRows('who');
+  $('expList').innerHTML = yearList.length ? yearList.map(x => `<tr>
+      <td class="nowrap">${Number(x.date.slice(5, 7))} 月 ${Number(x.date.slice(8, 10))} 日</td><td><b>${esc(x.name)}</b></td>
+      <td class="nowrap">${esc(x.cat)}</td><td class="nowrap">${esc(x.who)}</td><td class="nowrap">${esc(x.pay)}</td>
+      <td class="num">${fmt(x.amount)}</td><td>${esc(x.note)}</td>
+      <td class="row-actions"><button class="small" onclick="editExp('${x.id}')">編輯</button>
+        <button class="small del" onclick="delExp('${x.id}')">刪除</button></td></tr>`).join('')
+    + `<tr class="total-row"><td colspan="5">合計</td><td class="num">${fmt(sumOf(yearList))}</td><td colspan="2"></td></tr>`
+    : '<tr><td colspan="8" class="empty">尚無開銷</td></tr>';
+  $('sTotalSpend').textContent = fmt(sumOf(data.expenses.filter(x => x.date.slice(0, 4) === thisYear)) + insYear);
+
+  // 接下來 30 天
+  const up = [];
+  data.people.forEach(p => {
+    const n = nextBirthday(p); if (!n) return;
+    const d = bdayDays(p);
+    const extras = [esc(p.rel), isLunar(p) ? '農曆' + LUNAR_MONTHS[p.month - 1] + lunarDayName(Number(p.day)) : ''].filter(Boolean).join('，');
+    if (d <= 30) up.push({ d, html: `<span class="tag bday">生日</span> ${esc(p.name)}${extras ? '（' + extras + '）' : ''}`, m: n.date.getMonth() + 1, day: n.date.getDate() });
+  });
+  activeIns.forEach(i => insMonths(i).forEach(m => {
+    const day = i.day || 1, d = daysUntil(m, day);
+    if (i.endDate && ymd(nextDate(m, day)) > i.endDate) return; // 這一期已超過繳費期滿日，不用繳
+    if (d <= 30) up.push({ d, html: `<span class="tag ins">保費</span> ${esc(insLabel(i))}${i.who ? '（' + esc(i.who) + '）' : ''}　<b>${fmt(i.amount)}</b>`, m, day: i.day });
+  }));
+  up.sort((a, b) => a.d - b.d);
+  $('upcoming').innerHTML = up.length ? up.map(u => `<tr><td style="width:110px">${u.m} 月${u.day ? ' ' + u.day + ' 日' : ''}</td>
+      <td>${u.html}</td><td class="num" style="width:90px">${u.d === 0 ? '今天' : u.d + ' 天後'}</td></tr>`).join('')
+    : '<tr><td class="empty">30 天內無生日或保費</td></tr>';
+
+  // 12 個月
+  $('months').innerHTML = Array.from({ length: 12 }, (_, k) => {
+    const m = k + 1;
+    // 國曆生日照填的月份；農曆生日用下一次生日換算後的國曆月份。只填月份沒填日的國曆生日也列出
+    const b = data.people.map(p => {
+      const n = nextBirthday(p);
+      if (n) return n.date.getMonth() + 1 === m ? { name: p.name, day: n.date.getDate(), lunar: isLunar(p) } : null;
+      return !isLunar(p) && Number(p.month) === m ? { name: p.name, day: 0, lunar: false } : null;
+    }).filter(Boolean).sort((x, y) => x.day - y.day);
+    const is = activeIns.filter(i => paysIn(i, m));
+    const sum = is.reduce((s, i) => s + i.amount, 0);
+    const li = [
+      ...b.map(p => `<li><span class="tag bday">生日</span> ${p.day ? p.day + ' 日 ' : ''}${esc(p.name)}${p.lunar ? '（農曆）' : ''}</li>`),
+      ...is.map(i => `<li><span class="tag ins">保費</span> ${esc(insLabel(i))} ${fmt(i.amount)}</li>`)
+    ].join('');
+    return `<div class="month ${m === curM ? 'now' : ''}"><h3>${m} 月 ${sum ? `<small>保費 ${fmt(sum)}</small>` : ''}</h3>
+      <ul>${li || '<li style="color:var(--muted)">—</li>'}</ul></div>`;
+  }).join('');
+
+  labelTables();
+}
+
+// 手機版卡片用：把表頭文字標到每一格的 data-label（有合併欄位時照實際欄位位置對應）
+function labelTables() {
+  document.querySelectorAll('table').forEach(t => {
+    if (t.classList.contains('no-rwd')) return; // 小計表格欄位少，手機上維持表格
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    if (!heads.length) return;
+    t.classList.add('rwd');
+    t.querySelectorAll('tbody tr').forEach(tr => {
+      let col = 0;
+      [...tr.children].forEach(td => {
+        const isTotalText = tr.classList.contains('total-row') && !td.classList.contains('num');
+        if (!td.classList.contains('row-actions') && !td.classList.contains('empty') && !isTotalText) td.dataset.label = heads[col] || '';
+        col += td.colSpan || 1;
+      });
+    });
+  });
+}
+
+applyViewMode();
+render();
+</script>
+</body>
+</html>
