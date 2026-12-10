@@ -46,6 +46,7 @@
   .stat .value { font-size: 24px; font-weight: bold; margin-top: 4px; }
   form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
   label { font-size: 13px; color: var(--muted); display: block; }
+  textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font: 14px/1.5 Consolas, monospace; color: var(--ink); resize: vertical; }
   input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px;
                   font-size: 16px; font-family: inherit; margin-top: 4px; background: #fff; }
   button.btn { padding: 10px 16px; border: 0; border-radius: 6px; background: var(--primary); color: #fff;
@@ -327,6 +328,16 @@
         <button class="btn secondary" id="importBtn">匯入備份檔</button>
         <input type="file" id="importFile" accept=".json,application/json" style="display:none">
       </div>
+    </div>
+    <div class="card">
+      <h2>用文字備份</h2>
+      <p>不方便存檔時（例如手機），可以複製文字貼到記事本或 LINE 傳給自己；要還原時把文字貼回下面的框框。</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn" id="copyTextBtn">複製備份文字</button>
+        <button class="btn secondary" id="importTextBtn">用文字匯入</button>
+      </div>
+      <textarea id="backupText" rows="6" spellcheck="false" placeholder="按「複製備份文字」會顯示在這裡；要匯入時，把備份文字貼在這裡再按「用文字匯入」。"></textarea>
+      <p class="hint" id="backupTextMsg"></p>
     </div>
     <div class="card">
       <h2>清除全部資料</h2>
@@ -686,22 +697,34 @@ $('exportBtn').onclick = () => {
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = '年度紀錄備份_' + new Date().toISOString().slice(0, 10) + '.json';
+  a.download = '年度紀錄-備份-' + tpeToday().replace(/-/g, '') + '.json'; // 台灣日期
   a.click(); URL.revokeObjectURL(a.href);
 };
+// 檔案和文字共用：檢查格式、確認後覆蓋，成功回傳 true
+function importBackup(text, kind) {
+  let d;
+  try { d = JSON.parse(text.trim()); } catch (err) { d = null; }
+  if (!d || !d.people || !d.insurance || !d.events) { alert(kind + '格式不正確，請確認是完整的年度紀錄備份。'); return false; }
+  if (!confirm('匯入會覆蓋目前所有資料，確定嗎？')) return false;
+  data = withDefaults(d); currentEvent = data.events[0]?.id; save(); alert('匯入完成。');
+  return true;
+}
 $('importBtn').onclick = () => $('importFile').click();
 $('importFile').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
-  r.onload = () => {
-    try {
-      const d = JSON.parse(r.result);
-      if (!d.people || !d.insurance || !d.events) throw 0;
-      if (!confirm('匯入會覆蓋目前所有資料，確定嗎？')) return;
-      data = withDefaults(d); currentEvent = data.events[0]?.id; save(); alert('匯入完成。');
-    } catch (err) { alert('檔案格式不正確。'); }
-  };
+  r.onload = () => importBackup(r.result, '檔案');
   r.readAsText(f); e.target.value = '';
+};
+$('copyTextBtn').onclick = async () => {
+  const text = JSON.stringify(data);
+  $('backupText').value = text;
+  try { await navigator.clipboard.writeText(text); $('backupTextMsg').textContent = '已複製，可以貼到記事本或傳給自己保存。'; }
+  catch (err) { $('backupText').select(); $('backupTextMsg').textContent = '無法自動複製，文字已選取，請手動複製（長按或 Ctrl+C）。'; }
+};
+$('importTextBtn').onclick = () => {
+  if (!$('backupText').value.trim()) { $('backupTextMsg').textContent = '請先把備份文字貼到框框裡。'; return; }
+  if (importBackup($('backupText').value, '文字')) { $('backupText').value = ''; $('backupTextMsg').textContent = ''; }
 };
 $('clearBtn').onclick = () => {
   if (confirm('確定清除全部資料？建議先匯出備份。') && confirm('再次確認：清除全部資料，無法復原。')) {
