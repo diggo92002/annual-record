@@ -32,7 +32,7 @@
   .edit-toggle { flex-shrink: 0; margin-left: 8px; padding: 6px 14px; border: 1px solid var(--primary); border-radius: 999px;
                  background: #fff; color: var(--primary); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
   .edit-toggle[aria-pressed="true"] { background: var(--primary); color: #fff; }
-  .edit-toggle[hidden] { display: none; }
+  .edit-toggle[hidden], .stats[hidden] { display: none; }
   main { max-width: 1200px; margin: 0 auto; padding: 6px 1px 40px; } /* 左右留白 1px */
   section { display: none; }
   section.active { display: block; }
@@ -148,7 +148,7 @@
 <main>
   <!-- 總覽 -->
   <section id="overview" class="active">
-    <div class="stats">
+    <div class="stats" id="overviewStats">
       <div class="stat"><div class="label">今年開銷</div><div class="value" id="sExpTotal">0</div></div>
       <div class="stat"><div class="label">保險年繳</div><div class="value" id="sIns">0</div></div>
       <div class="stat"><div class="label">紅包</div><div class="value" id="sRed">0</div></div>
@@ -671,7 +671,17 @@ const isViewOnly = (tab = activeTab()) => !!viewState()[tab];
 function applyViewMode() {
   const tab = activeTab(), show = EDIT_TABS.includes(tab), v = show && isViewOnly(tab);
   document.body.classList.toggle('view-only', v);
-  $('editToggle').hidden = !show; // 總覽、備份沒有編輯功能，不顯示開關
+  // 總覽：同一顆按鈕改成隱藏／顯示上方金額（viewState 的 overview: true = 隱藏）
+  const statsHidden = isViewOnly('overview');
+  $('overviewStats').hidden = statsHidden;
+  if (tab === 'overview') {
+    $('editToggle').hidden = false;
+    $('editToggle').textContent = statsHidden ? '顯示' : '隱藏';
+    $('editToggle').setAttribute('aria-pressed', String(!statsHidden));
+    $('editToggle').title = statsHidden ? '顯示上方的金額' : '隱藏上方的金額';
+    return;
+  }
+  $('editToggle').hidden = !show; // 備份沒有編輯功能，不顯示開關
   $('editToggle').textContent = v ? '編輯' : '完成';
   $('editToggle').setAttribute('aria-pressed', String(!v));
   $('editToggle').title = v ? '開啟這一頁的新增和編輯功能' : '隱藏這一頁的新增和編輯功能';
