@@ -55,6 +55,10 @@
   .pie.none { display: none; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
   td.pct { color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; }
+  .exp-filters { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .exp-filters select { margin: 0; }
+  .exp-filters select.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: bold; }
+  .exp-filters .btn { padding: 7px 12px; }
   .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 6px; }
   .form-head h2 { margin: 0; }
   button.toggle { padding: 5px 14px; border-radius: 16px; border: 1px solid var(--line); background: #fff; color: var(--muted);
@@ -72,6 +76,7 @@
   button.btn { padding: 10px 16px; border: 0; border-radius: 6px; background: var(--primary); color: #fff;
                font-size: 15px; cursor: pointer; font-family: inherit; }
   button.btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  button.btn:disabled { opacity: .45; cursor: default; }
   button.small { padding: 5px 10px; font-size: 13px; border-radius: 5px; border: 1px solid var(--line);
                  background: #fff; cursor: pointer; font-family: inherit; }
   button.small.del, button.btn.danger { border-color: var(--orange); color: var(--ink); }
@@ -125,6 +130,8 @@
     .stat { padding: 6px 8px; }
     .stat .value { font-size: 20px; }
     .exp-months { grid-template-columns: repeat(4, 1fr); }
+    .exp-filters { grid-template-columns: 1fr 1fr; }
+    .exp-filters .btn { grid-column: 1 / -1; }
     .pie { width: 96px; height: 96px; }
     /* 條列式：第一行「標題＋金額」，第二行是灰色小字的其他資訊和按鈕 */
     table.rwd, table.rwd tbody { display: block; width: 100%; }
@@ -262,6 +269,13 @@
     <div class="card">
       <div class="form-head">
         <h2 id="expListTitle">開銷明細</h2>
+      </div>
+      <div class="exp-filters">
+        <select id="fName" aria-label="篩選項目名稱"></select>
+        <select id="fCat" aria-label="篩選類別"></select>
+        <select id="fWho" aria-label="篩選歸屬人"></select>
+        <select id="fPay" aria-label="篩選付款方式"></select>
+        <button class="btn secondary" id="fClear" type="button">清除篩選</button>
       </div>
       <div class="table-wrap"><table>
         <thead><tr><th>日期</th><th>項目名稱</th><th>類別</th><th>歸屬人</th><th>付款方式</th><th class="num">金額</th><th>備註</th><th></th></tr></thead>
@@ -617,6 +631,11 @@ $('expForm').onsubmit = e => {
 $('eCancel').onclick = resetExpForm;
 $('expYear').onchange = e => { expYear = Number(e.target.value); render(); };
 $('expMonth').onchange = e => { expMonth = Number(e.target.value); render(); };
+// 明細篩選：項目名稱、類別、歸屬人、付款方式（空字串＝全部）
+const expFilter = { name: '', cat: '', who: '', pay: '' };
+const FILTER_IDS = { name: 'fName', cat: 'fCat', who: 'fWho', pay: 'fPay' };
+Object.entries(FILTER_IDS).forEach(([k, id]) => { $(id).onchange = e => { expFilter[k] = e.target.value; render(); }; });
+$('fClear').onclick = () => { Object.keys(expFilter).forEach(k => expFilter[k] = ''); render(); };
 function pickExpMonth(m) { expMonth = expMonth === m ? 0 : m; render(); }
 function editExp(id) {
   const x = data.expenses.find(y => y.id === id);
@@ -898,7 +917,18 @@ function render() {
   const yearLabel = expMonth ? (ym === thisMonth ? '本月' : expYear + ' 年 ' + expMonth + ' 月') : (isThis ? '今年' : expYear + ' 年');
   const allYear = data.expenses.filter(x => x.date.slice(0, 4) == expYear);
   const yearList = allYear.filter(x => !expMonth || Number(x.date.slice(5, 7)) === expMonth)
-    .sort((a, b) => b.date.localeCompare(a.date)); // 目前期間（全年或單月）的開銷
+    .sort((a, b) => a.date.localeCompare(b.date)); // 目前期間（全年或單月）的開銷，日期舊到新（最新在最下面）
+  // 篩選選單：選項取自目前期間的資料；已選的值即使不在清單也保留
+  const FILTER_LABELS = { name: '項目名稱', cat: '類別', who: '歸屬人', pay: '付款方式' };
+  Object.entries(FILTER_IDS).forEach(([k, id]) => {
+    const vals = uniq([...yearList.map(x => x[k]), expFilter[k]]).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    $(id).innerHTML = `<option value="">${FILTER_LABELS[k]}：全部</option>` +
+      vals.map(v => `<option value="${esc(v)}" ${v === expFilter[k] ? 'selected' : ''}>${esc(v)}</option>`).join('');
+    $(id).classList.toggle('on', !!expFilter[k]);
+  });
+  const filtering = Object.values(expFilter).some(Boolean);
+  $('fClear').disabled = !filtering;
+  const shownList = yearList.filter(x => Object.keys(expFilter).every(k => !expFilter[k] || x[k] === expFilter[k]));
   // 每月合計：所選年份 1–12 月
   $('expMonths').innerHTML = Array.from({ length: 12 }, (_, i) => {
     const m = i + 1, sum = sumOf(allYear.filter(x => Number(x.date.slice(5, 7)) === m));
@@ -930,14 +960,14 @@ function render() {
   };
   $('expCatSum').innerHTML = groupRows('cat', 'expCatPie');
   $('expWhoSum').innerHTML = groupRows('who', 'expWhoPie');
-  $('expList').innerHTML = yearList.length ? yearList.map(x => `<tr>
+  $('expList').innerHTML = shownList.length ? shownList.map(x => `<tr>
       <td class="nowrap">${Number(x.date.slice(5, 7))} 月 ${Number(x.date.slice(8, 10))} 日</td><td><b>${esc(x.name)}</b></td>
       <td class="nowrap">${esc(x.cat)}</td><td class="nowrap">${esc(x.who)}</td><td class="nowrap">${esc(x.pay)}</td>
       <td class="num">${fmt(x.amount)}</td><td>${esc(x.note)}</td>
       <td class="row-actions"><button class="small" onclick="editExp('${x.id}')">編輯</button>
         <button class="small del" onclick="delExp('${x.id}')">刪除</button></td></tr>`).join('')
-    + `<tr class="total-row"><td colspan="5">合計</td><td class="num">${fmt(sumOf(yearList))}</td><td colspan="2"></td></tr>`
-    : '<tr><td colspan="8" class="empty">尚無開銷</td></tr>';
+    + `<tr class="total-row"><td colspan="5">${filtering ? '篩選後合計' : '合計'}</td><td class="num">${fmt(sumOf(shownList))}</td><td colspan="2"></td></tr>`
+    : `<tr><td colspan="8" class="empty">${filtering ? '沒有符合篩選的開銷' : '尚無開銷'}</td></tr>`;
   const expThisYear = sumOf(data.expenses.filter(x => x.date.slice(0, 4) === thisYear));
   $('sExpTotal').textContent = fmt(expThisYear);
   $('sTotalSpend').textContent = fmt(expThisYear + insYear + total); // 合計＝開銷＋保險＋紅包
