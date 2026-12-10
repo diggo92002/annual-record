@@ -20,38 +20,40 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
          background: var(--bg); color: var(--ink); font-size: 16px; }
-  nav { display: flex; align-items: center; padding: 0 12px; background: #fff; border-bottom: 1px solid var(--line);
+  nav { display: flex; align-items: center; padding: 0 6px; background: #fff; border-bottom: 1px solid var(--line);
         position: sticky; top: 0; z-index: 5; }
-  .tabs { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
-  .tabs button { border: 0; background: none; padding: 14px 16px; font-size: 16px; cursor: pointer;
+  .tabs { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { border: 0; background: none; padding: 11px 12px; font-size: 16px; cursor: pointer;
                color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; font-family: inherit; }
+  .tabs button .short { display: none; }
+  .tabs button.tab-hidden { display: none; }
   .tabs button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: bold; }
   /* 分頁列右邊的編輯開關：每個分頁各自記住 */
   .edit-toggle { flex-shrink: 0; margin-left: 8px; padding: 6px 14px; border: 1px solid var(--primary); border-radius: 999px;
                  background: #fff; color: var(--primary); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
   .edit-toggle[aria-pressed="true"] { background: var(--primary); color: #fff; }
   .edit-toggle[hidden] { display: none; }
-  main { max-width: 1200px; margin: 0 auto; padding: 20px 1px 60px; } /* 左右留白 1px */
+  main { max-width: 1200px; margin: 0 auto; padding: 6px 1px 40px; } /* 左右留白 1px */
   section { display: none; }
   section.active { display: block; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px;
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 6px;
           scroll-margin-top: 64px; /* 捲到卡片時不被固定的分頁列蓋住 */ }
-  .card h2 { margin: 0 0 12px; font-size: 18px; }
-  .form-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 16px; }
+  .card h2 { margin: 0 0 8px; font-size: 17px; }
+  .form-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 6px; }
   .form-head h2 { margin: 0; }
   button.toggle { padding: 5px 14px; border-radius: 16px; border: 1px solid var(--line); background: #fff; color: var(--muted);
                   font-size: 14px; cursor: pointer; font-family: inherit; }
   button.toggle[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; margin-bottom: 6px; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
   .stat .label { font-size: 13px; color: var(--muted); }
-  .stat .value { font-size: 24px; font-weight: bold; margin-top: 4px; }
-  form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
+  .stat .value { font-size: 22px; font-weight: bold; margin-top: 2px; }
+  form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; align-items: end; }
   label { font-size: 13px; color: var(--muted); display: block; }
   textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font: 14px/1.5 Consolas, monospace; color: var(--ink); resize: vertical; }
-  input, select { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px;
-                  font-size: 16px; font-family: inherit; margin-top: 4px; background: #fff; }
+  input, select { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px;
+                  font-size: 16px; font-family: inherit; margin-top: 2px; background: #fff; }
   button.btn { padding: 10px 16px; border: 0; border-radius: 6px; background: var(--primary); color: #fff;
                font-size: 15px; cursor: pointer; font-family: inherit; }
   button.btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
@@ -65,21 +67,21 @@
   th, td.nowrap { white-space: nowrap; }
   .table-wrap { overflow-x: auto; }
   td input { margin: 0; padding: 6px 8px; }
-  .empty { color: var(--muted); text-align: center; padding: 20px; }
+  .empty { color: var(--muted); text-align: center; padding: 10px; }
   .tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
   .tag.bday { background: var(--primary-soft); color: var(--primary); }
   .tag.ins { background: var(--lime); color: var(--ink); }
   .tag.soon { background: var(--orange); color: var(--ink); }
-  .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
-  .month { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
+  .month { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
   .month.now { border: 2px solid var(--primary); }
-  .month h3 { margin: 0 0 8px; font-size: 16px; display: flex; justify-content: space-between; }
+  .month h3 { margin: 0 0 4px; font-size: 16px; display: flex; justify-content: space-between; }
   .month h3 small { color: var(--primary); font-weight: normal; }
   .month ul { list-style: none; padding: 0; margin: 0; font-size: 14px; }
-  .month li { padding: 3px 0; }
+  .month li { padding: 2px 0; }
   .total-row td { font-weight: bold; border-top: 2px solid var(--ink); }
   .row-actions { white-space: nowrap; text-align: right; }
-  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
+  .hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
   .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
   .toolbar input { width: auto; margin: 0; }
   .check { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
@@ -92,13 +94,17 @@
 
   /* 手機版：分頁列縮小間距；有表頭的表格改成一筆一張卡片 */
   @media (max-width: 600px) {
-    nav { padding: 0 6px 0 2px; }
-    .tabs { gap: 0; justify-content: space-between; }
-    .tabs button { padding: 12px 6px; font-size: 15px; }
-    .edit-toggle { margin-left: 4px; padding: 5px 10px; }
-    main { padding: 14px 1px 60px; }
-    .card { padding: 14px 12px; }
-    .stat .value { font-size: 22px; }
+    nav { padding: 0 4px 0 0; }
+    .tabs { gap: 0; justify-content: space-around; }
+    .tabs button { padding: 11px 6px; font-size: 16px; }
+    .tabs button .full { display: none; }   /* 手機用短名稱：人員、保險 */
+    .tabs button .short { display: inline; }
+    .edit-toggle { margin-left: 2px; padding: 4px 10px; }
+    main { padding: 4px 1px 40px; }
+    .card { padding: 8px 8px; margin-bottom: 4px; }
+    .stats { gap: 4px; margin-bottom: 4px; }
+    .stat { padding: 6px 8px; }
+    .stat .value { font-size: 20px; }
     /* 條列式：第一行「標題＋金額」，第二行是灰色小字的其他資訊和按鈕 */
     table.rwd, table.rwd tbody { display: block; width: 100%; }
     table.rwd thead { display: none; }
@@ -125,12 +131,12 @@
 <body>
 <nav>
   <div class="tabs">
-    <button data-tab="overview" class="active">總覽</button>
-    <button data-tab="people">人員與生日</button>
-    <button data-tab="expense">開銷</button>
-    <button data-tab="insurance">保險費</button>
-    <button data-tab="redenv">紅包</button>
-    <button data-tab="backup">備份</button>
+    <button data-tab="overview" data-name="總覽" class="active">總覽</button>
+    <button data-tab="people" data-name="人員與生日"><span class="full">人員與生日</span><span class="short">人員</span></button>
+    <button data-tab="expense" data-name="開銷">開銷</button>
+    <button data-tab="insurance" data-name="保險費"><span class="full">保險費</span><span class="short">保險</span></button>
+    <button data-tab="redenv" data-name="紅包">紅包</button>
+    <button data-tab="backup" data-name="備份">備份</button>
   </div>
   <button class="edit-toggle" id="editToggle" hidden></button>
 </nav>
@@ -317,10 +323,10 @@
   <!-- 備份 -->
   <section id="backup">
     <div class="card">
-      <h2>分頁順序</h2>
-      <p class="hint" style="margin-top:0">用 ↑ ↓ 調整上方分頁的順序。總覽固定在最前面，備份固定在最後面。</p>
+      <h2>分頁設定</h2>
+      <p class="hint" style="margin-top:0">勾選的分頁才會顯示在上方；用 ↑ ↓ 調整順序。總覽、備份固定顯示。</p>
       <table class="no-rwd"><tbody id="tabOrderList"></tbody></table>
-      <button class="btn secondary" id="tabOrderReset" style="margin-top:12px">恢復預設順序</button>
+      <button class="btn secondary" id="tabOrderReset" style="margin-top:8px">恢復預設（全部顯示、預設順序）</button>
     </div>
     <div class="card">
       <h2>匯出／匯入</h2>
@@ -684,12 +690,26 @@ function getTabOrder() {
   MOVABLE_TABS.forEach(t => { if (!order.includes(t)) order.push(t); }); // 之後新增的分頁自動排到後面
   return order;
 }
+const TAB_HIDDEN_KEY = 'annual-record-tab-hidden'; // 不顯示在上方的分頁，例如 ["redenv"]
+function getHiddenTabs() {
+  try { return (JSON.parse(localStorage.getItem(TAB_HIDDEN_KEY)) || []).filter(t => MOVABLE_TABS.includes(t)); } catch (e) { return []; }
+}
+function setTabShown(tab, shown) {
+  const hidden = getHiddenTabs().filter(t => t !== tab);
+  if (!shown) hidden.push(tab);
+  localStorage.setItem(TAB_HIDDEN_KEY, JSON.stringify(hidden));
+  applyTabOrder();
+}
 function applyTabOrder() {
   const nav = document.querySelector('.tabs'), backup = nav.querySelector('[data-tab=backup]');
-  const order = getTabOrder();
+  const order = getTabOrder(), hidden = getHiddenTabs();
   order.forEach(t => nav.insertBefore(nav.querySelector(`[data-tab=${t}]`), backup));
+  MOVABLE_TABS.forEach(t => nav.querySelector(`[data-tab=${t}]`).classList.toggle('tab-hidden', hidden.includes(t)));
+  if (nav.querySelector('button.active.tab-hidden')) nav.querySelector('[data-tab=overview]').click(); // 正在看的分頁被隱藏時回到總覽
   $('tabOrderList').innerHTML = order.map((t, i) => `<tr>
-      <td>${nav.querySelector(`[data-tab=${t}]`).textContent}</td>
+      <td><label style="display:flex;align-items:center;gap:8px;font-size:16px;color:var(--ink);cursor:pointer">
+        <input type="checkbox" class="check" style="width:auto;margin:0" ${hidden.includes(t) ? '' : 'checked'} onchange="setTabShown('${t}', this.checked)">
+        ${nav.querySelector(`[data-tab=${t}]`).dataset.name}</label></td>
       <td class="num nowrap">
         <button class="small" onclick="moveTab(${i},-1)" ${i === 0 ? 'disabled' : ''} aria-label="往前">↑</button>
         <button class="small" onclick="moveTab(${i},1)" ${i === order.length - 1 ? 'disabled' : ''} aria-label="往後">↓</button>
@@ -701,7 +721,7 @@ function moveTab(i, dir) {
   localStorage.setItem(TAB_ORDER_KEY, JSON.stringify(order));
   applyTabOrder();
 }
-$('tabOrderReset').onclick = () => { localStorage.removeItem(TAB_ORDER_KEY); applyTabOrder(); };
+$('tabOrderReset').onclick = () => { localStorage.removeItem(TAB_ORDER_KEY); localStorage.removeItem(TAB_HIDDEN_KEY); applyTabOrder(); };
 applyTabOrder();
 
 // ---------- 備份 ----------
