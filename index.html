@@ -55,14 +55,19 @@
   .pie.none { display: none; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
   td.pct { color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; }
-  .exp-range { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .exp-range { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
   .exp-range input { width: auto; margin: 0; }
-  .exp-range.on input { border-color: var(--primary); background: var(--primary-soft); }
+  .exp-range input.changed { border-color: var(--primary); background: var(--primary-soft); } /* 改過預設值時標綠 */
   .muted { color: var(--muted); font-size: 14px; }
-  .exp-filters { display: grid; grid-template-columns: repeat(4, 1fr) auto; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .exp-filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; align-items: center; }
   .exp-filters select { margin: 0; }
   .exp-filters select.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); font-weight: bold; }
-  .exp-filters .btn { padding: 7px 12px; }
+  button.small:disabled { opacity: .4; cursor: default; }
+  .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .group h3 { margin: 0 0 6px; font-size: 14px; color: var(--muted); font-weight: normal; }
+  .seg { display: none; margin-left: auto; border: 1px solid var(--primary); border-radius: 999px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; color: var(--primary); padding: 4px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  .seg button.on { background: var(--primary); color: #fff; }
   .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 0 6px; }
   .form-head h2 { margin: 0; }
   button.toggle { padding: 5px 14px; border-radius: 16px; border: 1px solid var(--line); background: #fff; color: var(--muted);
@@ -134,12 +139,24 @@
     .stat { padding: 6px 8px; }
     .stat .value { font-size: 20px; }
     .exp-months { grid-template-columns: repeat(4, 1fr); }
-    .exp-filters { grid-template-columns: 1fr 1fr; }
-    .exp-range { display: flex; flex-wrap: nowrap; width: 100%; }
-    .exp-range > .muted:first-child { display: none; }  /* 手機省略「或自訂區間」字樣 */
+    .exp-filters { grid-template-columns: 1fr 1fr; gap: 4px; }
+    .exp-filters select { padding: 5px 6px; font-size: 15px; }
     .exp-range input { flex: 1; min-width: 0; padding: 6px 4px; font-size: 15px; }
-    .exp-filters .btn { grid-column: 1 / -1; }
-    .pie { width: 96px; height: 96px; }
+    .exp-range { gap: 4px; }
+    .pie { width: 84px; height: 84px; }
+    .groups { grid-template-columns: 1fr; }
+    .seg { display: inline-flex; }
+    .group h3 { display: none; }
+    .group:not(.on) { display: none; }   /* 手機一次只看一組，用右上切換 */
+    .pie-wrap { gap: 10px; }
+    .card h2, .form-head h2 { font-size: 15px; margin-bottom: 6px; }
+    .form-head { margin-bottom: 6px; }
+    .exp-months { gap: 3px; }
+    .exp-months button { padding: 3px 2px; line-height: 1.2; }
+    .exp-months button small { font-size: 11px; }
+    table.no-rwd td { padding: 5px 4px; font-size: 14px; }
+    td.pct { font-size: 12px; }
+    .hint { font-size: 12px; }
     /* 條列式：第一行「標題＋金額」，第二行是灰色小字的其他資訊和按鈕 */
     table.rwd, table.rwd tbody { display: block; width: 100%; }
     table.rwd thead { display: none; }
@@ -257,39 +274,40 @@
       <p class="hint">類別、歸屬人、付款方式可自由輸入，輸入過的會出現在下拉選單。</p>
     </div>
     <div class="card">
-      <div class="form-head" style="flex-wrap:wrap">
-        <h2>統計期間</h2>
-        <select id="expYear" style="width:auto;margin:0" aria-label="年份"></select>
-        <select id="expMonth" style="width:auto;margin:0" aria-label="月份"></select>
-        <span class="exp-range">
-          <span class="muted">或自訂區間</span>
-          <input type="date" id="rFrom" aria-label="區間開始">
-          <span class="muted">～</span>
-          <input type="date" id="rTo" aria-label="區間結束">
-          <button class="small" id="rClear" type="button">清除區間</button>
-        </span>
+      <div class="exp-range">
+        <input type="date" id="rFrom" aria-label="開始日期">
+        <span class="muted">～</span>
+        <input type="date" id="rTo" aria-label="結束日期（空白＝到最新）">
       </div>
       <div class="exp-months" id="expMonths"></div>
-      <p class="hint">點月份可只看那個月，再點一次回到全年。填了自訂區間時，以區間為準（只填一邊也可以）。</p>
+      <p class="hint">點月份看該月，再點一次回到上面的日期區間。結束日期空白＝到最新。</p>
     </div>
-    <div class="split">
-      <div class="card"><h2 id="expCatTitle">今年各類別小計</h2>
-        <div class="pie-wrap"><div class="pie" id="expCatPie"></div>
-        <table class="no-rwd"><tbody id="expCatSum"></tbody></table></div></div>
-      <div class="card"><h2 id="expWhoTitle">今年各歸屬人小計</h2>
-        <div class="pie-wrap"><div class="pie" id="expWhoPie"></div>
-        <table class="no-rwd"><tbody id="expWhoSum"></tbody></table></div></div>
+    <div class="card">
+      <div class="form-head">
+        <h2 id="expGroupTitle">今年小計</h2>
+        <span class="seg" role="tablist">
+          <button type="button" data-g="cat" class="on">類別</button><button type="button" data-g="who">歸屬人</button>
+        </span>
+      </div>
+      <div class="groups">
+        <div class="group" data-g="cat"><h3>各類別</h3>
+          <div class="pie-wrap"><div class="pie" id="expCatPie"></div>
+          <table class="no-rwd"><tbody id="expCatSum"></tbody></table></div></div>
+        <div class="group" data-g="who"><h3>各歸屬人</h3>
+          <div class="pie-wrap"><div class="pie" id="expWhoPie"></div>
+          <table class="no-rwd"><tbody id="expWhoSum"></tbody></table></div></div>
+      </div>
     </div>
     <div class="card">
       <div class="form-head">
         <h2 id="expListTitle">開銷明細</h2>
+        <button class="small" id="fClear" type="button" style="margin-left:auto">清除篩選</button>
       </div>
       <div class="exp-filters">
         <select id="fName" aria-label="篩選項目名稱"></select>
         <select id="fCat" aria-label="篩選類別"></select>
         <select id="fWho" aria-label="篩選歸屬人"></select>
         <select id="fPay" aria-label="篩選付款方式"></select>
-        <button class="btn secondary" id="fClear" type="button">清除篩選</button>
       </div>
       <div class="table-wrap"><table>
         <thead><tr><th>日期</th><th>項目名稱</th><th>類別</th><th>歸屬人</th><th>付款方式</th><th class="num">金額</th><th>備註</th><th></th></tr></thead>
@@ -624,8 +642,21 @@ function delIns(id) {
 }
 
 // ---------- 開銷 ----------
-let expYear = Number(tpeToday().slice(0, 4)); // 明細和統計顯示哪一年（預設今年）
-let expMonth = 0; // 0 = 全年；1–12 = 只看那個月
+// 統計區間：預設今年 1/1 起到最新；改過才記住（存在 localStorage，不放進資料、不會匯出）
+const RANGE_KEY = 'annual-record-exp-range';
+const defaultFrom = () => tpeToday().slice(0, 4) + '-01-01';
+function getRange() {
+  let r = {};
+  try { r = JSON.parse(localStorage.getItem(RANGE_KEY)) || {}; } catch (e) {}
+  return { from: r.from || defaultFrom(), to: r.to || '' };
+}
+function setRange(from, to) {
+  if (to && to < (from || defaultFrom())) to = ''; // 結束早於開始時，結束改回「到最新」
+  if ((!from || from === defaultFrom()) && !to) localStorage.removeItem(RANGE_KEY); // 回到預設就不記
+  else localStorage.setItem(RANGE_KEY, JSON.stringify({ from: from || defaultFrom(), to: to || '' }));
+  render();
+}
+const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const resetExpForm = () => {
   $('expForm').reset(); $('eId').value = ''; $('eDate').value = tpeToday(); // 日期預設今天（台灣時間）
   $('expFormTitle').textContent = '新增開銷'; $('eSubmit').textContent = '新增'; $('eCancel').style.display = 'none';
@@ -638,25 +669,29 @@ $('expForm').onsubmit = e => {
   };
   const idx = data.expenses.findIndex(y => y.id === x.id);
   if (idx >= 0) data.expenses[idx] = x; else data.expenses.push(x);
-  expYear = Number(x.date.slice(0, 4)); // 新增後跳到那一年，馬上看得到
-  if (expMonth) expMonth = Number(x.date.slice(5, 7)); // 正在看單月時，跳到那一筆的月份
   resetExpForm(); save();
 };
 $('eCancel').onclick = resetExpForm;
-$('expYear').onchange = e => { expYear = Number(e.target.value); clearRange(); render(); };
-$('expMonth').onchange = e => { expMonth = Number(e.target.value); clearRange(); render(); };
 // 明細篩選：項目名稱、類別、歸屬人、付款方式（空字串＝全部）
 const expFilter = { name: '', cat: '', who: '', pay: '' };
 const FILTER_IDS = { name: 'fName', cat: 'fCat', who: 'fWho', pay: 'fPay' };
 Object.entries(FILTER_IDS).forEach(([k, id]) => { $(id).onchange = e => { expFilter[k] = e.target.value; render(); }; });
 $('fClear').onclick = () => { Object.keys(expFilter).forEach(k => expFilter[k] = ''); render(); };
-function pickExpMonth(m) { expMonth = expMonth === m ? 0 : m; clearRange(); render(); }
-// 自訂區間（YYYY-MM-DD，空字串＝不限）；有填時優先於年份／月份
-const expRange = { from: '', to: '' };
-function clearRange() { expRange.from = expRange.to = ''; }
-$('rFrom').onchange = e => { expRange.from = e.target.value; render(); };
-$('rTo').onchange = e => { expRange.to = e.target.value; render(); };
-$('rClear').onclick = () => { clearRange(); render(); };
+let expGroup = 'cat'; // 手機版小計目前看哪一組
+function applyGroup() {
+  document.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.g === expGroup));
+  document.querySelectorAll('.group').forEach(g => g.classList.toggle('on', g.dataset.g === expGroup));
+}
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => { expGroup = b.dataset.g; applyGroup(); });
+applyGroup();
+// 看哪一段：null＝看上面的日期區間；{ y, m }＝看那個月（不會改動區間日期）
+let expView = null;
+function pickExpMonth(y, m) {
+  expView = expView && expView.y === y && expView.m === m ? null : { y, m }; // 再點同一個月回到區間
+  render();
+}
+$('rFrom').onchange = e => { expView = null; setRange(e.target.value, getRange().to); };   // 清空開始日期＝回到今年 1/1
+$('rTo').onchange = e => { expView = null; setRange(getRange().from, e.target.value); };
 function editExp(id) {
   const x = data.expenses.find(y => y.id === id);
   $('eId').value = x.id; $('eDate').value = x.date; $('eName').value = x.name; $('eCat').value = x.cat;
@@ -928,24 +963,23 @@ function render() {
   $('expCatList').innerHTML = opts(uniq(data.expenses.map(x => x.cat)));
   $('expWhoList').innerHTML = opts(uniq([...data.expenses.map(x => x.who), ...data.people.map(p => p.name)]));
   $('expPayList').innerHTML = opts(uniq(data.expenses.map(x => x.pay)));
-  const years = uniq([thisYear, ...data.expenses.map(x => x.date.slice(0, 4))]).sort().reverse();
-  $('expYear').innerHTML = years.map(y => `<option value="${y}" ${y == expYear ? 'selected' : ''}>${y} 年</option>`).join('');
-  $('expMonth').innerHTML = '<option value="0">全年</option>' + Array.from({ length: 12 }, (_, i) =>
-    `<option value="${i + 1}" ${i + 1 === expMonth ? 'selected' : ''}>${i + 1} 月</option>`).join('');
-  const isThis = String(expYear) === thisYear;
-  const ym = expYear + '-' + String(expMonth).padStart(2, '0');
-  const rangeOn = !!(expRange.from || expRange.to);
-  const rangeLabel = (expRange.from || '最早') + ' ～ ' + (expRange.to || '最新') + ' ';
-  const yearLabel = rangeOn ? rangeLabel : expMonth ? (ym === thisMonth ? '本月' : expYear + ' 年 ' + expMonth + ' 月') : (isThis ? '今年' : expYear + ' 年');
-  $('rFrom').value = expRange.from; $('rTo').value = expRange.to;
-  $('rFrom').max = expRange.to || ''; $('rTo').min = expRange.from || '';
-  document.querySelector('.exp-range').classList.toggle('on', rangeOn);
-  $('rClear').hidden = !rangeOn;
-  const allYear = data.expenses.filter(x => x.date.slice(0, 4) == expYear);
-  const yearList = (rangeOn
-      ? data.expenses.filter(x => (!expRange.from || x.date >= expRange.from) && (!expRange.to || x.date <= expRange.to))
-      : allYear.filter(x => !expMonth || Number(x.date.slice(5, 7)) === expMonth))
-    .sort((a, b) => a.date.localeCompare(b.date)); // 目前期間（全年或單月）的開銷，日期舊到新（最新在最下面）
+  const R = getRange();
+  const gridYear = Number(R.from.slice(0, 4)); // 每月合計顯示開始日期那一年
+  const shortDate = d => { const [y, m, dd] = d.split('-'); return (y === thisYear ? '' : y + '/') + Number(m) + '/' + Number(dd); };
+  const isDefault = R.from === defaultFrom() && !R.to;
+  const wholeYear = R.to && R.from.slice(0, 4) === R.to.slice(0, 4) && R.from.slice(5) === '01-01' && R.to.slice(5) === '12-31';
+  const vYM = expView && expView.y + '-' + String(expView.m).padStart(2, '0');
+  const yearLabel = expView ? (vYM === thisMonth ? '本月' : (String(expView.y) === thisYear ? '' : expView.y + ' 年 ') + expView.m + ' 月')
+    : isDefault ? '今年'
+    : wholeYear ? R.from.slice(0, 4) + ' 年'
+    : shortDate(R.from) + '～' + (R.to ? shortDate(R.to) : '最新') + ' ';
+  $('rFrom').value = R.from; $('rTo').value = R.to;
+  $('rFrom').max = R.to || ''; $('rTo').min = R.from;
+  $('rFrom').classList.toggle('changed', R.from !== defaultFrom());
+  $('rTo').classList.toggle('changed', !!R.to);
+  const allYear = data.expenses.filter(x => x.date.slice(0, 4) == gridYear);
+  const yearList = data.expenses.filter(x => expView ? x.date.slice(0, 7) === vYM : x.date >= R.from && (!R.to || x.date <= R.to))
+    .sort((a, b) => a.date.localeCompare(b.date)); // 區間內的開銷，日期舊到新（最新在最下面）
   // 篩選選單：選項取自目前期間的資料；已選的值即使不在清單也保留
   const FILTER_LABELS = { name: '項目名稱', cat: '類別', who: '歸屬人', pay: '付款方式' };
   Object.entries(FILTER_IDS).forEach(([k, id]) => {
@@ -958,17 +992,17 @@ function render() {
   $('fClear').disabled = !filtering;
   const multiYear = new Set(yearList.map(x => x.date.slice(0, 4))).size > 1; // 自訂區間跨年時，日期才顯示年
   const shownList = yearList.filter(x => Object.keys(expFilter).every(k => !expFilter[k] || x[k] === expFilter[k]));
-  // 每月合計：所選年份 1–12 月
+  // 每月合計：開始日期那一年的 1–12 月
   $('expMonths').innerHTML = Array.from({ length: 12 }, (_, i) => {
     const m = i + 1, sum = sumOf(allYear.filter(x => Number(x.date.slice(5, 7)) === m));
-    return `<button class="${m === expMonth && !rangeOn ? 'on' : ''}" onclick="pickExpMonth(${m})"><small>${m} 月</small><b>${sum ? fmt(sum).replace('NT$ ', '') : '—'}</b></button>`;
+    const on = expView && expView.y === gridYear && expView.m === m;
+    return `<button class="${on ? 'on' : ''}" onclick="pickExpMonth(${gridYear}, ${m})"><small>${m} 月</small><b>${sum ? fmt(sum).replace('NT$ ', '') : '—'}</b></button>`;
   }).join('');
   $('sExpMonth').textContent = fmt(sumOf(data.expenses.filter(x => x.date.slice(0, 7) === thisMonth)));
-  $('sExpYearLabel').textContent = (isThis ? '今年' : expYear + ' 年') + '合計';
-  $('sExpYear').textContent = fmt(sumOf(allYear));
+  $('sExpYearLabel').textContent = '今年合計';
+  $('sExpYear').textContent = fmt(sumOf(data.expenses.filter(x => x.date.slice(0, 4) === thisYear)));
   $('expListTitle').textContent = yearLabel + '開銷明細';
-  $('expCatTitle').textContent = yearLabel + '各類別小計';
-  $('expWhoTitle').textContent = yearLabel + '各歸屬人小計';
+  $('expGroupTitle').textContent = yearLabel + '小計';
   const PIE_COLORS = ['#1b6b4b', '#cbe76b', '#e98a58', '#7fb89a', '#f2c14e', '#4a90a4', '#b5838d', '#9aa59c'];
   const groupRows = (key, pieId) => {
     const g = {};
