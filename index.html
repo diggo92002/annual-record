@@ -72,9 +72,13 @@
   .tag.bday { background: var(--primary-soft); color: var(--primary); }
   .tag.ins { background: var(--lime); color: var(--ink); }
   .tag.soon { background: var(--orange); color: var(--ink); }
-  .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
+  .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; grid-auto-rows: 1fr; } /* 每格高度一樣，以最高的為準 */
   .month { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
-  .month.now { border: 2px solid var(--primary); }
+  .month.now { background: var(--primary); border-color: var(--primary); color: #fff; } /* 當月反白 */
+  .month.now h3 small { color: var(--lime); }
+  .month.now li[style] { color: rgba(255,255,255,.7) !important; }
+  .stat.total { background: var(--primary-soft); border-color: var(--primary); }
+  .stat.total .value { color: var(--primary); }
   .month h3 { margin: 0 0 4px; font-size: 16px; display: flex; justify-content: space-between; }
   .month h3 small { color: var(--primary); font-weight: normal; }
   .month ul { list-style: none; padding: 0; margin: 0; font-size: 14px; }
@@ -145,11 +149,10 @@
   <!-- 總覽 -->
   <section id="overview" class="active">
     <div class="stats">
-      <div class="stat"><div class="label">記錄人數</div><div class="value" id="sPeople">0</div></div>
-      <div class="stat"><div class="label">保險年繳總額</div><div class="value" id="sIns">0</div></div>
-      <div class="stat"><div class="label">紅包總額（<span id="sRedName"></span>）</div><div class="value" id="sRed">0</div></div>
-      <div class="stat"><div class="label">本月要繳保費</div><div class="value" id="sMonthIns">0</div></div>
-      <div class="stat"><div class="label">今年總支出（開銷＋保險年繳）</div><div class="value" id="sTotalSpend">0</div></div>
+      <div class="stat"><div class="label">今年開銷</div><div class="value" id="sExpTotal">0</div></div>
+      <div class="stat"><div class="label">保險年繳</div><div class="value" id="sIns">0</div></div>
+      <div class="stat"><div class="label">紅包</div><div class="value" id="sRed">0</div></div>
+      <div class="stat total"><div class="label">合計</div><div class="value" id="sTotalSpend">0</div></div>
     </div>
     <div class="card">
       <h2>接下來 30 天</h2>
@@ -834,12 +837,8 @@ function render() {
   $('rLeft').textContent = fmt(left);
 
   // 總覽數字
-  $('sPeople').textContent = data.people.length + ' 人';
   $('sIns').textContent = fmt(insYear);
-  $('sRedName').textContent = ev().name;
-  $('sRed').textContent = fmt(total);
-  const monthIns = activeIns.filter(i => paysIn(i, curM)).reduce((s, i) => s + i.amount, 0);
-  $('sMonthIns').textContent = fmt(monthIns);
+  $('sRed').textContent = fmt(total); // 目前選取的紅包場合
 
   // 開銷
   const tToday = tpeToday(), thisYear = tToday.slice(0, 4), thisMonth = tToday.slice(0, 7);
@@ -876,7 +875,9 @@ function render() {
         <button class="small del" onclick="delExp('${x.id}')">刪除</button></td></tr>`).join('')
     + `<tr class="total-row"><td colspan="5">合計</td><td class="num">${fmt(sumOf(yearList))}</td><td colspan="2"></td></tr>`
     : '<tr><td colspan="8" class="empty">尚無開銷</td></tr>';
-  $('sTotalSpend').textContent = fmt(sumOf(data.expenses.filter(x => x.date.slice(0, 4) === thisYear)) + insYear);
+  const expThisYear = sumOf(data.expenses.filter(x => x.date.slice(0, 4) === thisYear));
+  $('sExpTotal').textContent = fmt(expThisYear);
+  $('sTotalSpend').textContent = fmt(expThisYear + insYear + total); // 合計＝開銷＋保險＋紅包
 
   // 接下來 30 天
   const up = [];
