@@ -20,6 +20,18 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
          background: var(--bg); color: var(--ink); font-size: 16px; }
+  /* 解鎖畫面：解鎖前只顯示這個 */
+  #lockScreen { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  body:not(.locked) #lockScreen { display: none; }
+  body.locked nav, body.locked main { display: none; }
+  .lock-box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 24px 20px; width: 100%; max-width: 320px; text-align: center; }
+  .lock-box img { border-radius: 16px; }
+  .lock-box h1 { margin: 8px 0 4px; font-size: 20px; }
+  .lock-box p { margin: 4px 0 12px; color: var(--muted); font-size: 14px; }
+  .lock-box input { font-size: 28px; letter-spacing: 10px; text-align: center; margin: 0 0 12px; }
+  .lock-box .btn { width: 100%; }
+  .lock-err { color: var(--orange) !important; min-height: 20px; }
+  .lock-forgot { border: 0; background: none; color: var(--muted); text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; }
   nav { display: flex; align-items: center; padding: 0 6px; background: #fff; border-bottom: 1px solid var(--line);
         position: sticky; top: 0; z-index: 5; }
   .tabs { display: flex; gap: 2px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -180,7 +192,19 @@
   }
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="lockScreen">
+  <form id="lockForm" class="lock-box" autocomplete="off">
+    <img src="icon-192.png" alt="" width="72" height="72">
+    <h1>年度紀錄</h1>
+    <p id="lockMsg">請輸入 6 位數密碼</p>
+    <input id="lockPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="密碼">
+    <button class="btn" type="submit">解鎖</button>
+    <p class="lock-err" id="lockErr"></p>
+    <button type="button" class="lock-forgot" id="lockForgot">忘記密碼</button>
+  </form>
+</div>
+
 <nav>
   <div class="tabs">
     <button data-tab="overview" data-name="總覽" class="active">總覽</button>
@@ -228,6 +252,8 @@
         <div><label><span id="pDayLabel">生日日期</span><select id="pDay"><option value="">—</option></select></label></div>
         <div><label>出生年（選填）<input id="pYear" type="number" min="1900" max="2100" placeholder="例：1990"></label></div>
         <div><label>備註<input id="pNote" placeholder="例：喜歡甜點"></label></div>
+        <div><label>身分證號（不顯示在列表）<input id="pIdNo" autocomplete="off" placeholder="例：A123456789" style="text-transform:uppercase"></label></div>
+        <div><label>電話（不顯示在列表）<input id="pPhone" type="tel" autocomplete="off" placeholder="例：0912345678"></label></div>
         <div style="display:flex;gap:8px">
           <button class="btn" type="submit" id="pSubmit">新增</button>
           <button class="btn secondary" type="button" id="pCancel" style="display:none">取消</button>
@@ -405,8 +431,18 @@
       <button class="btn secondary" id="tabOrderReset" style="margin-top:8px">恢復預設（全部顯示、預設順序）</button>
     </div>
     <div class="card">
+      <h2>變更密碼</h2>
+      <form id="pinForm" class="grid" autocomplete="off">
+        <div><label>目前密碼<input id="pinOld" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label></div>
+        <div><label>新密碼（6 位數字）<input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label></div>
+        <div><label>再輸入一次新密碼<input id="pinNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label></div>
+        <div><button class="btn" type="submit">變更密碼</button></div>
+      </form>
+      <p class="hint" id="pinMsg">資料用密碼加密保存。忘記密碼只能清除資料、再用備份還原，請記好密碼。</p>
+    </div>
+    <div class="card">
       <h2>匯出／匯入</h2>
-      <p>資料僅存於本機瀏覽器。清除瀏覽器資料或換電腦前，請先匯出備份。</p>
+      <p>資料僅存於本機瀏覽器。清除瀏覽器資料或換電腦前，請先匯出備份。備份不含身分證號和電話。</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <button class="btn" id="exportBtn">匯出備份檔 (.json)</button>
         <button class="btn secondary" id="importBtn">匯入備份檔</button>
@@ -439,19 +475,108 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-let data = load();
-let currentEvent = data.events[0]?.id;
+// ---------- 加密保存 ----------
+// 資料用 6 位數密碼加密（PBKDF2 推出金鑰 + AES-GCM），存在 ENC_KEY；密碼本身不保存。
+// 舊版的明文資料（KEY）第一次解鎖時會加密搬過去，確認能解開後才刪掉明文。
+const ENC_KEY = 'annual-record-v1-enc';
+const DEFAULT_PIN = '000000'; // 第一次使用的預設密碼，請到備份頁變更
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = str => Uint8Array.from(atob(str), c => c.charCodeAt(0));
+async function deriveKey(pin, salt) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, base,
+    { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encryptJSON(obj, key, salt) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { v: 1, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+}
+async function decryptJSON(box, key) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+let cryptoKey = null, cryptoSalt = null; // 解鎖後才有，只在記憶體裡
 
-function load() {
-  try {
-    const d = JSON.parse(localStorage.getItem(KEY));
-    if (d && d.people) return withDefaults(d);
-  } catch (e) {}
+function emptyData() {
   const y = new Date().getFullYear() + 1;
   return { people: [], insurance: [], expenses: [], events: [{ id: uid(), name: y + ' 過年紅包', items: [] }] };
 }
+let data = emptyData();
+let currentEvent = data.events[0]?.id;
 function withDefaults(d) { if (!Array.isArray(d.expenses)) d.expenses = []; return d; } // 舊資料、舊備份沒有開銷清單時補上空的
-function save() { localStorage.setItem(KEY, JSON.stringify(data)); render(); }
+let saving = Promise.resolve();
+function save() {
+  render();
+  const snapshot = JSON.parse(JSON.stringify(data));
+  saving = saving.then(async () => localStorage.setItem(ENC_KEY, JSON.stringify(await encryptJSON(snapshot, cryptoKey, cryptoSalt))));
+}
+
+// 解鎖：有加密資料就用密碼解；沒有（第一次）就用預設密碼建立，並把舊的明文資料加密搬過來
+async function unlock(pin) {
+  const boxText = localStorage.getItem(ENC_KEY);
+  if (boxText) {
+    const box = JSON.parse(boxText), salt = unb64(box.salt), key = await deriveKey(pin, salt);
+    try { data = withDefaults(await decryptJSON(box, key)); } catch (e) { return false; } // 密碼錯誤會解不開
+    cryptoKey = key; cryptoSalt = salt;
+  } else {
+    if (pin !== DEFAULT_PIN) return false;
+    let old = null;
+    try { old = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    data = old && old.people ? withDefaults(old) : emptyData();
+    cryptoSalt = crypto.getRandomValues(new Uint8Array(16));
+    cryptoKey = await deriveKey(pin, cryptoSalt);
+    const box = await encryptJSON(data, cryptoKey, cryptoSalt);
+    const check = await decryptJSON(box, cryptoKey); // 先確認加密後解得回來，才刪掉明文
+    if (JSON.stringify(check) !== JSON.stringify(data)) throw new Error('加密檢查失敗');
+    localStorage.setItem(ENC_KEY, JSON.stringify(box));
+    localStorage.removeItem(KEY);
+  }
+  currentEvent = data.events[0]?.id;
+  return true;
+}
+function startLock() {
+  document.body.classList.add('locked');
+  $('lockMsg').textContent = localStorage.getItem(ENC_KEY) ? '請輸入 6 位數密碼' : '第一次使用，預設密碼是 000000，進入後請到「備份」變更密碼。';
+  $('lockPin').value = ''; setTimeout(() => $('lockPin').focus(), 50);
+}
+$('lockForm').onsubmit = async e => {
+  e.preventDefault();
+  const pin = $('lockPin').value;
+  if (!/^\d{6}$/.test(pin)) { $('lockErr').textContent = '請輸入 6 位數字。'; return; }
+  $('lockErr').textContent = '解鎖中…';
+  let ok = false;
+  try { ok = await unlock(pin); } catch (err) { $('lockErr').textContent = '發生錯誤：' + err.message; return; }
+  if (!ok) { $('lockErr').textContent = '密碼錯誤。'; $('lockPin').value = ''; $('lockPin').focus(); return; }
+  $('lockErr').textContent = '';
+  document.body.classList.remove('locked');
+  applyViewMode(); render();
+};
+$('lockPin').oninput = e => { e.target.value = e.target.value.replace(/\D/g, ''); if (e.target.value.length === 6) $('lockForm').requestSubmit(); };
+$('lockForgot').onclick = () => {
+  if (confirm('忘記密碼只能清除這台裝置上的全部資料，之後用匯出過的備份匯入還原。確定清除？')
+      && confirm('再次確認：清除後密碼會回到預設 000000，資料無法找回。')) {
+    localStorage.removeItem(ENC_KEY); localStorage.removeItem(KEY);
+    data = emptyData(); currentEvent = data.events[0].id; cryptoKey = null;
+    $('lockErr').textContent = '已清除。請用預設密碼 000000 進入，再到「備份」匯入備份。';
+    startLock();
+  }
+};
+// 變更密碼：確認目前密碼後，用新密碼重新加密
+$('pinForm').onsubmit = async e => {
+  e.preventDefault();
+  const oldPin = $('pinOld').value, a = $('pinNew').value, b = $('pinNew2').value;
+  if (![oldPin, a, b].every(x => /^\d{6}$/.test(x))) { $('pinMsg').textContent = '密碼都要是 6 位數字。'; return; }
+  if (a !== b) { $('pinMsg').textContent = '兩次輸入的新密碼不一樣。'; return; }
+  try { await decryptJSON(JSON.parse(localStorage.getItem(ENC_KEY)), await deriveKey(oldPin, cryptoSalt)); }
+  catch (err) { $('pinMsg').textContent = '目前密碼錯誤。'; return; }
+  await saving;
+  cryptoSalt = crypto.getRandomValues(new Uint8Array(16));
+  cryptoKey = await deriveKey(a, cryptoSalt);
+  localStorage.setItem(ENC_KEY, JSON.stringify(await encryptJSON(data, cryptoKey, cryptoSalt)));
+  $('pinForm').reset();
+  $('pinMsg').textContent = '密碼已變更，下次開啟請用新密碼。';
+};
 
 // ---------- 分頁 ----------
 document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
@@ -572,7 +697,8 @@ $('personForm').onsubmit = e => {
   const p = {
     id: $('pId').value || uid(), name: $('pName').value.trim(), rel: $('pRel').value.trim(),
     cal: $('pCal').value === 'lunar' ? 'lunar' : 'solar',
-    month: $('pMonth').value, day: $('pDay').value, year: $('pYear').value, note: $('pNote').value.trim()
+    month: $('pMonth').value, day: $('pDay').value, year: $('pYear').value, note: $('pNote').value.trim(),
+    idNo: $('pIdNo').value.trim().toUpperCase(), phone: $('pPhone').value.trim()
   };
   const idx = data.people.findIndex(x => x.id === p.id);
   if (idx >= 0) data.people[idx] = p; else data.people.push(p);
@@ -604,6 +730,7 @@ function editPerson(id) {
   $('pId').value = p.id; $('pName').value = p.name; $('pRel').value = p.rel;
   setBirthdayType(isLunar(p) ? 'lunar' : 'solar');
   $('pMonth').value = p.month; $('pDay').value = p.day; $('pYear').value = p.year; $('pNote').value = p.note;
+  $('pIdNo').value = p.idNo || ''; $('pPhone').value = p.phone || '';
   $('personFormTitle').textContent = '編輯：' + p.name; $('pSubmit').textContent = '儲存'; $('pCancel').style.display = '';
   $('personForm').closest('.card').scrollIntoView({ behavior: 'smooth' });
 }
@@ -843,8 +970,10 @@ $('tabOrderReset').onclick = () => { localStorage.removeItem(TAB_ORDER_KEY); loc
 applyTabOrder();
 
 // ---------- 備份 ----------
+// 備份不含身分證號和電話
+const backupData = () => ({ ...data, people: data.people.map(({ idNo, phone, ...p }) => p) });
 $('exportBtn').onclick = () => {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(backupData(), null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = '年度紀錄-備份-' + tpeToday().replace(/-/g, '') + '.json'; // 台灣日期
@@ -856,6 +985,8 @@ function importBackup(text, kind) {
   try { d = JSON.parse(text.trim()); } catch (err) { d = null; }
   if (!d || !d.people || !d.insurance || !d.events) { alert(kind + '格式不正確，請確認是完整的年度紀錄備份。'); return false; }
   if (!confirm('匯入會覆蓋目前所有資料，確定嗎？')) return false;
+  const keep = Object.fromEntries(data.people.map(p => [p.id, { idNo: p.idNo, phone: p.phone }])); // 備份裡沒有這兩欄，沿用目前同一人的
+  d.people.forEach(p => { const k = keep[p.id]; if (k) { if (!p.idNo && k.idNo) p.idNo = k.idNo; if (!p.phone && k.phone) p.phone = k.phone; } });
   data = withDefaults(d); currentEvent = data.events[0]?.id; save(); alert('匯入完成。');
   return true;
 }
@@ -867,7 +998,7 @@ $('importFile').onchange = e => {
   r.readAsText(f); e.target.value = '';
 };
 $('copyTextBtn').onclick = async () => {
-  const text = JSON.stringify(data);
+  const text = JSON.stringify(backupData());
   $('backupText').value = text;
   try { await navigator.clipboard.writeText(text); $('backupTextMsg').textContent = '已複製，可以貼到記事本或傳給自己保存。'; }
   catch (err) { $('backupText').select(); $('backupTextMsg').textContent = '無法自動複製，文字已選取，請手動複製（長按或 Ctrl+C）。'; }
@@ -878,7 +1009,7 @@ $('importTextBtn').onclick = () => {
 };
 $('clearBtn').onclick = () => {
   if (confirm('確定清除全部資料？建議先匯出備份。') && confirm('再次確認：清除全部資料，無法復原。')) {
-    localStorage.removeItem(KEY); data = load(); currentEvent = data.events[0].id; save();
+    localStorage.removeItem(KEY); data = emptyData(); currentEvent = data.events[0].id; save();
   }
 };
 
@@ -1107,8 +1238,7 @@ function labelTables() {
   });
 }
 
-applyViewMode();
-render();
+startLock(); // 解鎖後才載入資料、顯示畫面
 </script>
 </body>
 </html>
