@@ -20,14 +20,17 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
          background: var(--bg); color: var(--ink); font-size: 16px; }
-  header { background: var(--primary); color: #fff; padding: 18px 20px; }
-  header h1 { margin: 0; font-size: 22px; }
-  header p { margin: 4px 0 0; opacity: .85; font-size: 14px; }
-  nav { display: flex; gap: 4px; padding: 0 12px; background: #fff; border-bottom: 1px solid var(--line);
-        overflow-x: auto; position: sticky; top: 0; z-index: 5; }
-  nav button { border: 0; background: none; padding: 14px 16px; font-size: 16px; cursor: pointer;
+  nav { display: flex; align-items: center; padding: 0 12px; background: #fff; border-bottom: 1px solid var(--line);
+        position: sticky; top: 0; z-index: 5; }
+  .tabs { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .tabs button { border: 0; background: none; padding: 14px 16px; font-size: 16px; cursor: pointer;
                color: var(--muted); border-bottom: 3px solid transparent; white-space: nowrap; font-family: inherit; }
-  nav button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: bold; }
+  .tabs button.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: bold; }
+  /* 分頁列右邊的編輯開關：每個分頁各自記住 */
+  .edit-toggle { flex-shrink: 0; margin-left: 8px; padding: 6px 14px; border: 1px solid var(--primary); border-radius: 999px;
+                 background: #fff; color: var(--primary); font: inherit; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .edit-toggle[aria-pressed="true"] { background: var(--primary); color: #fff; }
+  .edit-toggle[hidden] { display: none; }
   main { max-width: 1200px; margin: 0 auto; padding: 20px 14px 60px; }
   section { display: none; }
   section.active { display: block; }
@@ -89,9 +92,10 @@
 
   /* 手機版：分頁列縮小間距；有表頭的表格改成一筆一張卡片 */
   @media (max-width: 600px) {
-    header { padding: 14px 16px; }
-    nav { padding: 0 4px; gap: 0; justify-content: space-between; scrollbar-width: none; }
-    nav button { padding: 12px 8px; }
+    nav { padding: 0 6px 0 2px; }
+    .tabs { gap: 0; justify-content: space-between; }
+    .tabs button { padding: 12px 6px; font-size: 15px; }
+    .edit-toggle { margin-left: 4px; padding: 5px 10px; }
     main { padding: 14px 10px 60px; }
     .card { padding: 14px 12px; }
     .stat .value { font-size: 22px; }
@@ -114,18 +118,16 @@
 </style>
 </head>
 <body>
-<header>
-  <h1>年度紀錄</h1>
-  <p>生日、保險費、紅包紀錄。資料僅存於本機瀏覽器。</p>
-</header>
-
 <nav>
-  <button data-tab="overview" class="active">總覽</button>
-  <button data-tab="people">人員與生日</button>
-  <button data-tab="expense">開銷</button>
-  <button data-tab="insurance">保險費</button>
-  <button data-tab="redenv">紅包</button>
-  <button data-tab="backup">備份</button>
+  <div class="tabs">
+    <button data-tab="overview" class="active">總覽</button>
+    <button data-tab="people">人員與生日</button>
+    <button data-tab="expense">開銷</button>
+    <button data-tab="insurance">保險費</button>
+    <button data-tab="redenv">紅包</button>
+    <button data-tab="backup">備份</button>
+  </div>
+  <button class="edit-toggle" id="editToggle" hidden></button>
 </nav>
 
 <main>
@@ -310,11 +312,6 @@
   <!-- 備份 -->
   <section id="backup">
     <div class="card">
-      <h2>編輯功能</h2>
-      <p id="editModeText"></p>
-      <button class="btn" id="editModeBtn"></button>
-    </div>
-    <div class="card">
       <h2>分頁順序</h2>
       <p class="hint" style="margin-top:0">用 ↑ ↓ 調整上方分頁的順序。總覽固定在最前面，備份固定在最後面。</p>
       <table class="no-rwd"><tbody id="tabOrderList"></tbody></table>
@@ -370,9 +367,10 @@ function withDefaults(d) { if (!Array.isArray(d.expenses)) d.expenses = []; retu
 function save() { localStorage.setItem(KEY, JSON.stringify(data)); render(); }
 
 // ---------- 分頁 ----------
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('active', x === b));
   document.querySelectorAll('section').forEach(s => s.classList.toggle('active', s.id === b.dataset.tab));
+  applyViewMode(); // 換分頁時套用該分頁自己的編輯開關
 });
 
 // ---------- 下拉選單 ----------
@@ -646,19 +644,28 @@ function delRed(id) {
   if (confirm(`從名單移除「${it.name}」？`)) { ev().items = ev().items.filter(x => x.id !== id); save(); }
 }
 
-// ---------- 隱藏編輯功能（設定另外存，不放進資料，也不會被匯出） ----------
+// ---------- 編輯開關：每個分頁各自記住（設定另外存，不放進資料，也不會被匯出） ----------
 const VIEW_KEY = 'annual-record-view-only';
-const isViewOnly = () => localStorage.getItem(VIEW_KEY) === '1';
-function applyViewMode() {
-  const v = isViewOnly();
-  document.body.classList.toggle('view-only', v);
-  $('editModeText').textContent = v
-    ? '目前：編輯功能已隱藏，只顯示資料。要新增或修改時，按下方按鈕開啟。'
-    : '目前：編輯功能開啟。平常不需修改時，可按下方按鈕隱藏新增表單和編輯、刪除按鈕。';
-  $('editModeBtn').textContent = v ? '開啟編輯功能' : '隱藏編輯功能';
+const EDIT_TABS = ['people', 'expense', 'insurance', 'redenv']; // 有新增、編輯功能的分頁
+function viewState() { // 格式 { people: true, ... }，true = 隱藏編輯功能
+  const raw = localStorage.getItem(VIEW_KEY);
+  if (raw === '1') return Object.fromEntries(EDIT_TABS.map(t => [t, true])); // 舊版「全部隱藏」的設定
+  try { return JSON.parse(raw) || {}; } catch (e) { return {}; }
 }
-$('editModeBtn').onclick = () => {
-  if (isViewOnly()) localStorage.removeItem(VIEW_KEY); else localStorage.setItem(VIEW_KEY, '1');
+const activeTab = () => document.querySelector('.tabs button.active').dataset.tab;
+const isViewOnly = (tab = activeTab()) => !!viewState()[tab];
+function applyViewMode() {
+  const tab = activeTab(), show = EDIT_TABS.includes(tab), v = show && isViewOnly(tab);
+  document.body.classList.toggle('view-only', v);
+  $('editToggle').hidden = !show; // 總覽、備份沒有編輯功能，不顯示開關
+  $('editToggle').textContent = v ? '編輯' : '完成';
+  $('editToggle').setAttribute('aria-pressed', String(!v));
+  $('editToggle').title = v ? '開啟這一頁的新增和編輯功能' : '隱藏這一頁的新增和編輯功能';
+}
+$('editToggle').onclick = () => {
+  const s = viewState(), tab = activeTab();
+  s[tab] = !s[tab];
+  localStorage.setItem(VIEW_KEY, JSON.stringify(s));
   applyViewMode(); render();
 };
 
@@ -673,7 +680,7 @@ function getTabOrder() {
   return order;
 }
 function applyTabOrder() {
-  const nav = document.querySelector('nav'), backup = nav.querySelector('[data-tab=backup]');
+  const nav = document.querySelector('.tabs'), backup = nav.querySelector('[data-tab=backup]');
   const order = getTabOrder();
   order.forEach(t => nav.insertBefore(nav.querySelector(`[data-tab=${t}]`), backup));
   $('tabOrderList').innerHTML = order.map((t, i) => `<tr>
@@ -784,7 +791,7 @@ function render() {
   const items = ev().items;
   let total = 0, count = 0, done = 0, left = 0;
   items.forEach(i => { const s = i.amount * i.qty; total += s; count += i.qty; if (i.done) done += i.qty; else left += s; });
-  const viewOnly = isViewOnly(); // 隱藏編輯功能時，金額、份數、備註顯示成純文字（「包好」勾選框保留）
+  const viewOnly = isViewOnly('redenv'); // 隱藏編輯功能時，金額、份數、備註顯示成純文字（「包好」勾選框保留）
   $('redListTitle').textContent = '紅包名單（' + ev().name + '）'; // 場合選單隱藏時，從標題看得出是哪個場合
   $('redList').innerHTML = items.length ? items.map(i => `<tr class="${i.done ? 'done' : ''}">
       <td class="keep"><input type="checkbox" class="check" ${i.done ? 'checked' : ''} onchange="updRed('${i.id}','done',this.checked)"></td>
