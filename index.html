@@ -94,6 +94,11 @@
   textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font: 14px/1.5 Consolas, monospace; color: var(--ink); resize: vertical; }
   input, select { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px;
                   font-size: 16px; font-family: inherit; margin-top: 2px; background: #fff; }
+  /* 日期欄：iPhone 預設把日期置中、高度也不同，改成跟其他欄位一樣靠左、等高 */
+  @supports (-webkit-touch-callout: none) { /* 只有 iPhone／iPad 套用，電腦版維持原樣（保留日曆圖示） */
+    input[type="date"] { -webkit-appearance: none; appearance: none; text-align: left; min-height: 37px; }
+    input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
+  }
   /* 自製下拉清單 */
   .combo { position: relative; display: block; }
   .combo input { padding-right: 30px; }
@@ -1216,7 +1221,7 @@ function render() {
   const dated = [];
   data.expenses.filter(x => x.ov && x.date).forEach(x => {
     const [y, m, d] = x.date.split('-').map(Number);
-    dated.push({ kind: 'exp', date: new Date(y, m - 1, d), label: x.name, amount: x.amount });
+    dated.push({ kind: 'exp', date: new Date(y, m - 1, d), label: (x.cat ? x.cat + ' ' : '') + x.name, amount: x.amount }); // 類別＋項目名稱
   });
   // 名稱有「過年」的紅包場合：加總放在農曆正月初一。名稱有西元年就用那年，沒有就用下一次過年
   data.events.filter(e => e.name.includes('過年')).forEach(e => {
@@ -1271,7 +1276,8 @@ function render() {
     const li = [
       ...b.map(p => `<li><span class="tag bday">生日</span> ${p.day ? p.day + ' 日 ' : ''}${esc(p.name)}${p.lunar ? '（農曆）' : ''}</li>`),
       ...is.map(i => `<li><span class="tag ins">保費</span> ${esc(insLabel(i))} ${fmt(i.amount)}</li>`),
-      ...ds.map(x => `<li>${DATED_TAG[x.kind]} ${x.date.getDate()} 日 ${esc(x.label)} ${fmt(x.amount)}</li>`)
+      // 開銷：類別＋項目名稱＋金額（跟保費同格式）；紅包保留日期（過年初一每年不同）
+      ...ds.map(x => `<li>${DATED_TAG[x.kind]} ${x.kind === 'red' ? x.date.getDate() + ' 日 ' : ''}${esc(x.label)} ${fmt(x.amount)}</li>`)
     ].join('');
     const heads = [sum && '保費 ' + fmt(sum), expSum && '開銷 ' + fmt(expSum), redSum && '紅包 ' + fmt(redSum)].filter(Boolean);
     return `<div class="month ${m === curM && Y === curY ? 'now' : ''}"><h3>${m} 月 ${heads.length ? `<small>${heads.join('<br>')}</small>` : ''}</h3>
