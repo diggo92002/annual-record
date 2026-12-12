@@ -126,6 +126,9 @@
   .tag.bday { background: var(--primary-soft); color: var(--primary); }
   .tag.ins { background: var(--lime); color: var(--ink); }
   .tag.soon { background: var(--orange); color: var(--ink); }
+  .tag.exp { background: var(--line); color: var(--ink); }
+  .tag.red { background: #fbe3d6; color: var(--ink); }
+  label.chk-line { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ink); padding: 10px 0; cursor: pointer; }
   .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; grid-auto-rows: 1fr; } /* 每格高度一樣，以最高的為準 */
   .month { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
   .month.now { background: var(--primary); border-color: var(--primary); color: #fff; } /* 當月反白 */
@@ -134,7 +137,7 @@
   .stat.total { background: var(--primary-soft); border-color: var(--primary); }
   .stat.total .value { color: var(--primary); }
   .month h3 { margin: 0 0 4px; font-size: 16px; display: flex; justify-content: space-between; }
-  .month h3 small { color: var(--primary); font-weight: normal; }
+  .month h3 small { color: var(--primary); font-weight: normal; text-align: right; }
   .month ul { list-style: none; padding: 0; margin: 0; font-size: 14px; }
   .month li { padding: 2px 0; }
   .total-row td { font-weight: bold; border-top: 2px solid var(--ink); }
@@ -304,6 +307,7 @@
         <div><label>金額 *<input id="eAmt" class="no-spin" type="number" inputmode="numeric" min="0" required placeholder="例：8000"></label></div>
         <div><label>付款方式<input id="ePay" list="expPayList" placeholder="例：信用卡"></label></div>
         <div><label>備註<input id="eNote"></label></div>
+        <div style="display:flex;align-items:flex-end"><label class="chk-line"><input type="checkbox" class="check" id="eOv"> 顯示在總覽</label></div>
         <div style="display:flex;gap:8px">
           <button class="btn" type="submit" id="eSubmit">新增</button>
           <button class="btn secondary" type="button" id="eCancel" style="display:none">取消</button>
@@ -808,6 +812,7 @@ $('expForm').onsubmit = e => {
     id: $('eId').value || uid(), date: $('eDate').value, name: $('eName').value.trim(), cat: $('eCat').value.trim(),
     who: $('eWho').value.trim(), amount: Number($('eAmt').value) || 0, pay: $('ePay').value.trim(), note: $('eNote').value.trim()
   };
+  if ($('eOv').checked) x.ov = true; // 顯示在總覽；沒有這個欄位＝不顯示（舊資料相容）
   const idx = data.expenses.findIndex(y => y.id === x.id);
   if (idx >= 0) data.expenses[idx] = x; else data.expenses.push(x);
   resetExpForm(); save();
@@ -837,6 +842,7 @@ function editExp(id) {
   const x = data.expenses.find(y => y.id === id);
   $('eId').value = x.id; $('eDate').value = x.date; $('eName').value = x.name; $('eCat').value = x.cat;
   $('eWho').value = x.who; $('eAmt').value = x.amount; $('ePay').value = x.pay; $('eNote').value = x.note;
+  $('eOv').checked = !!x.ov;
   $('expFormTitle').textContent = '編輯：' + x.name; $('eSubmit').textContent = '儲存'; $('eCancel').style.display = '';
   $('expForm').closest('.card').scrollIntoView({ behavior: 'smooth' });
 }
@@ -1184,8 +1190,30 @@ function render() {
   $('sExpTotal').textContent = fmt(expThisYear);
   $('sTotalSpend').textContent = fmt(expThisYear + insYear + total); // 合計＝開銷＋保險＋紅包
 
+  // 總覽要顯示的開銷（勾選「顯示在總覽」的）和過年紅包：都是有確切日期的單次項目
+  const tNow = today(), curY = tNow.getFullYear();
+  const inWindow = dt => dt.getFullYear() === (dt.getMonth() + 1 >= curM ? curY : curY + 1); // 落在本月起算的 12 個月內
+  const dated = [];
+  data.expenses.filter(x => x.ov && x.date).forEach(x => {
+    const [y, m, d] = x.date.split('-').map(Number);
+    dated.push({ kind: 'exp', date: new Date(y, m - 1, d), label: x.name, amount: x.amount });
+  });
+  // 名稱有「過年」的紅包場合：加總放在農曆正月初一。名稱有西元年就用那年，沒有就用下一次過年
+  data.events.filter(e => e.name.includes('過年')).forEach(e => {
+    const amt = e.items.reduce((s, i) => s + i.amount * i.qty, 0);
+    if (!amt) return;
+    const yy = e.name.match(/(19|20|21)\d\d/);
+    const date = yy ? lunarToSolar(Number(yy[0]), 1, 1, false) : nextBirthday({ cal: 'lunar', month: 1, day: 1 })?.date;
+    if (date) dated.push({ kind: 'red', date, label: e.name, amount: amt });
+  });
+  const DATED_TAG = { exp: '<span class="tag exp">開銷</span>', red: '<span class="tag red">紅包</span>' };
+
   // 接下來 30 天
   const up = [];
+  dated.forEach(x => {
+    const d = Math.round((x.date - tNow) / 86400000);
+    if (d >= 0 && d <= 30) up.push({ d, html: `${DATED_TAG[x.kind]} ${esc(x.label)}　<b>${fmt(x.amount)}</b>`, m: x.date.getMonth() + 1, day: x.date.getDate() });
+  });
   data.people.forEach(p => {
     const n = nextBirthday(p); if (!n) return;
     const d = bdayDays(p);
@@ -1200,7 +1228,7 @@ function render() {
   up.sort((a, b) => a.d - b.d);
   $('upcoming').innerHTML = up.length ? up.map(u => `<tr><td style="width:110px">${u.m} 月${u.day ? ' ' + u.day + ' 日' : ''}</td>
       <td>${u.html}</td><td class="num" style="width:90px">${u.d === 0 ? '今天' : u.d + ' 天後'}</td></tr>`).join('')
-    : '<tr><td class="empty">30 天內無生日或保費</td></tr>';
+    : '<tr><td class="empty">30 天內無生日、保費、開銷或紅包</td></tr>';
 
   // 12 個月
   $('months').innerHTML = Array.from({ length: 12 }, (_, k) => {
@@ -1213,11 +1241,16 @@ function render() {
     }).filter(Boolean).sort((x, y) => x.day - y.day);
     const is = activeIns.filter(i => paysIn(i, m));
     const sum = is.reduce((s, i) => s + i.amount, 0);
+    const ds = dated.filter(x => x.date.getMonth() + 1 === m && inWindow(x.date)).sort((x, y) => x.date - y.date);
+    const sumOf2 = k => ds.filter(x => x.kind === k).reduce((s, x) => s + x.amount, 0);
+    const expSum = sumOf2('exp'), redSum = sumOf2('red');
     const li = [
       ...b.map(p => `<li><span class="tag bday">生日</span> ${p.day ? p.day + ' 日 ' : ''}${esc(p.name)}${p.lunar ? '（農曆）' : ''}</li>`),
-      ...is.map(i => `<li><span class="tag ins">保費</span> ${esc(insLabel(i))} ${fmt(i.amount)}</li>`)
+      ...is.map(i => `<li><span class="tag ins">保費</span> ${esc(insLabel(i))} ${fmt(i.amount)}</li>`),
+      ...ds.map(x => `<li>${DATED_TAG[x.kind]} ${x.date.getDate()} 日 ${esc(x.label)} ${fmt(x.amount)}</li>`)
     ].join('');
-    return `<div class="month ${m === curM ? 'now' : ''}"><h3>${m} 月 ${sum ? `<small>保費 ${fmt(sum)}</small>` : ''}</h3>
+    const heads = [sum && '保費 ' + fmt(sum), expSum && '開銷 ' + fmt(expSum), redSum && '紅包 ' + fmt(redSum)].filter(Boolean);
+    return `<div class="month ${m === curM ? 'now' : ''}"><h3>${m} 月 ${heads.length ? `<small>${heads.join('<br>')}</small>` : ''}</h3>
       <ul>${li || '<li style="color:var(--muted)">—</li>'}</ul></div>`;
   }).join('');
 
