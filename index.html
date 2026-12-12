@@ -128,6 +128,8 @@
   .tag.soon { background: var(--orange); color: var(--ink); }
   .tag.exp { background: var(--line); color: var(--ink); }
   .tag.red { background: #fbe3d6; color: var(--ink); }
+  .ov-year { margin-bottom: 6px; }
+  .ov-year select { width: auto; min-width: 120px; font-weight: bold; color: var(--primary); }
   label.chk-line { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--ink); padding: 10px 0; cursor: pointer; }
   .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; grid-auto-rows: 1fr; } /* 每格高度一樣，以最高的為準 */
   .month { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
@@ -236,10 +238,11 @@
 <main>
   <!-- 總覽 -->
   <section id="overview" class="active">
+    <div class="ov-year"><select id="ovYear" aria-label="總覽年份"></select></div>
     <div class="stats" id="overviewStats">
-      <div class="stat"><div class="label">今年開銷</div><div class="value" id="sExpTotal">0</div></div>
-      <div class="stat"><div class="label">保險年繳</div><div class="value" id="sIns">0</div></div>
-      <div class="stat"><div class="label">紅包</div><div class="value" id="sRed">0</div></div>
+      <div class="stat"><div class="label" id="sExpLabel">今年開銷</div><div class="value" id="sExpTotal">0</div></div>
+      <div class="stat"><div class="label" id="sInsLabel">今年保費</div><div class="value" id="sIns">0</div></div>
+      <div class="stat"><div class="label" id="sRedLabel">今年紅包</div><div class="value" id="sRed">0</div></div>
       <div class="stat total"><div class="label">合計</div><div class="value" id="sTotalSpend">0</div></div>
     </div>
     <div class="card">
@@ -247,7 +250,6 @@
       <table><tbody id="upcoming"></tbody></table>
     </div>
     <div class="card">
-      <h2>12 個月一覽</h2>
       <div class="months" id="months"></div>
     </div>
   </section>
@@ -1034,6 +1036,8 @@ $('clearBtn').onclick = () => {
 };
 
 // ---------- 畫面 ----------
+let ovYear = null; // 總覽看哪一年；null＝今年（每次打開都回到今年，不記住）
+$('ovYear').onchange = e => { ovYear = Number(e.target.value); render(); };
 function render() {
   const curM = new Date().getMonth() + 1;
 
@@ -1106,8 +1110,6 @@ function render() {
   $('rLeft').textContent = fmt(left);
 
   // 總覽數字
-  $('sIns').textContent = fmt(insYear);
-  $('sRed').textContent = fmt(total); // 目前選取的紅包場合
 
   // 開銷
   const tToday = tpeToday(), thisYear = tToday.slice(0, 4), thisMonth = tToday.slice(0, 7);
@@ -1186,13 +1188,31 @@ function render() {
         <button class="small del" onclick="delExp('${x.id}')">刪除</button></td></tr>`).join('')
     + `<tr class="total-row"><td colspan="5">${filtering ? '篩選後合計' : '合計'}</td><td class="num">${fmt(sumOf(shownList))}</td><td colspan="2"></td></tr>`
     : `<tr><td colspan="8" class="empty">${filtering ? '沒有符合篩選的開銷' : '尚無開銷'}</td></tr>`;
-  const expThisYear = sumOf(data.expenses.filter(x => x.date.slice(0, 4) === thisYear));
-  $('sExpTotal').textContent = fmt(expThisYear);
-  $('sTotalSpend').textContent = fmt(expThisYear + insYear + total); // 合計＝開銷＋保險＋紅包
-
-  // 總覽要顯示的開銷（勾選「顯示在總覽」的）和過年紅包：都是有確切日期的單次項目
+  // ---------- 總覽（依選取的年份） ----------
   const tNow = today(), curY = tNow.getFullYear();
-  const inWindow = dt => dt.getFullYear() === (dt.getMonth() + 1 >= curM ? curY : curY + 1); // 落在本月起算的 12 個月內
+  const Y = ovYear || curY;
+  // 年份選單：前 3 年～後 2 年，再加上開銷資料涵蓋的年份
+  const expYears = data.expenses.map(x => Number(x.date.slice(0, 4))).filter(Boolean);
+  const yFrom = Math.min(curY - 3, Y, ...expYears), yTo = Math.max(curY + 2, Y, ...expYears);
+  $('ovYear').innerHTML = Array.from({ length: yTo - yFrom + 1 }, (_, k) => yTo - k)
+    .map(y => `<option value="${y}" ${y === Y ? 'selected' : ''}>${y} 年</option>`).join('');
+  const yLabel = Y === curY ? '今年' : Y + ' 年';
+  // 紅包場合屬於哪一年：名稱有西元年就用那年；名稱有「過年」但沒寫年＝下一次過年那年；其他不算
+  const eventDate = e => {
+    const yy = e.name.match(/(19|20|21)\d\d/);
+    if (e.name.includes('過年')) return yy ? lunarToSolar(Number(yy[0]), 1, 1, false) : nextBirthday({ cal: 'lunar', month: 1, day: 1 })?.date;
+    return yy ? new Date(Number(yy[0]), 0, 1) : null;
+  };
+  const eventSum = e => e.items.reduce((s, i) => s + i.amount * i.qty, 0);
+  // 保單這一期要不要繳：沒有期滿日，或這期日期不晚於期滿日
+  const insDue = (i, y, m) => insMonths(i).includes(m) && (!i.endDate || ymd(new Date(y, m - 1, i.day || 1)) <= i.endDate);
+  const ovExp = sumOf(data.expenses.filter(x => x.date.slice(0, 4) === String(Y)));
+  const ovIns = data.insurance.reduce((s, i) => s + i.amount * Array.from({ length: 12 }, (_, k) => k + 1).filter(m => insDue(i, Y, m)).length, 0);
+  const ovRed = data.events.filter(e => eventDate(e)?.getFullYear() === Y).reduce((s, e) => s + eventSum(e), 0);
+  $('sExpLabel').textContent = yLabel + '開銷'; $('sInsLabel').textContent = yLabel + '保費'; $('sRedLabel').textContent = yLabel + '紅包';
+  $('sExpTotal').textContent = fmt(ovExp); $('sIns').textContent = fmt(ovIns); $('sRed').textContent = fmt(ovRed);
+  $('sTotalSpend').textContent = fmt(ovExp + ovIns + ovRed); // 合計＝開銷＋保費＋紅包
+  // 總覽要顯示的開銷（勾選「顯示在總覽」的）和過年紅包：都是有確切日期的單次項目
   const dated = [];
   data.expenses.filter(x => x.ov && x.date).forEach(x => {
     const [y, m, d] = x.date.split('-').map(Number);
@@ -1200,11 +1220,8 @@ function render() {
   });
   // 名稱有「過年」的紅包場合：加總放在農曆正月初一。名稱有西元年就用那年，沒有就用下一次過年
   data.events.filter(e => e.name.includes('過年')).forEach(e => {
-    const amt = e.items.reduce((s, i) => s + i.amount * i.qty, 0);
-    if (!amt) return;
-    const yy = e.name.match(/(19|20|21)\d\d/);
-    const date = yy ? lunarToSolar(Number(yy[0]), 1, 1, false) : nextBirthday({ cal: 'lunar', month: 1, day: 1 })?.date;
-    if (date) dated.push({ kind: 'red', date, label: e.name, amount: amt });
+    const amt = eventSum(e), date = eventDate(e);
+    if (amt && date) dated.push({ kind: 'red', date, label: e.name, amount: amt });
   });
   const DATED_TAG = { exp: '<span class="tag exp">開銷</span>', red: '<span class="tag red">紅包</span>' };
 
@@ -1230,18 +1247,25 @@ function render() {
       <td>${u.html}</td><td class="num" style="width:90px">${u.d === 0 ? '今天' : u.d + ' 天後'}</td></tr>`).join('')
     : '<tr><td class="empty">30 天內無生日、保費、開銷或紅包</td></tr>';
 
-  // 12 個月
+  // 12 個月：選取年份的 1～12 月
+  // 生日：國曆照填的月份（只填月份沒填日也列出）；農曆用換算到這一年的國曆日期
+  // （農曆十二月的生日可能落在隔年一、二月，所以前一個農曆年也要算）
+  const bdays = [];
+  data.people.forEach(p => {
+    if (!p.month) return;
+    if (!isLunar(p)) { bdays.push({ m: Number(p.month), name: p.name, day: Number(p.day) || 0, lunar: false }); return; }
+    if (!p.day) return;
+    [Y - 1, Y].forEach(ly => {
+      const dt = lunarToSolar(ly, Number(p.month), Number(p.day), false);
+      if (dt && dt.getFullYear() === Y) bdays.push({ m: dt.getMonth() + 1, name: p.name, day: dt.getDate(), lunar: true });
+    });
+  });
   $('months').innerHTML = Array.from({ length: 12 }, (_, k) => {
     const m = k + 1;
-    // 國曆生日照填的月份；農曆生日用下一次生日換算後的國曆月份。只填月份沒填日的國曆生日也列出
-    const b = data.people.map(p => {
-      const n = nextBirthday(p);
-      if (n) return n.date.getMonth() + 1 === m ? { name: p.name, day: n.date.getDate(), lunar: isLunar(p) } : null;
-      return !isLunar(p) && Number(p.month) === m ? { name: p.name, day: 0, lunar: false } : null;
-    }).filter(Boolean).sort((x, y) => x.day - y.day);
-    const is = activeIns.filter(i => paysIn(i, m));
+    const b = bdays.filter(x => x.m === m).sort((x, y) => x.day - y.day);
+    const is = data.insurance.filter(i => insDue(i, Y, m));
     const sum = is.reduce((s, i) => s + i.amount, 0);
-    const ds = dated.filter(x => x.date.getMonth() + 1 === m && inWindow(x.date)).sort((x, y) => x.date - y.date);
+    const ds = dated.filter(x => x.date.getMonth() + 1 === m && x.date.getFullYear() === Y).sort((x, y) => x.date - y.date);
     const sumOf2 = k => ds.filter(x => x.kind === k).reduce((s, x) => s + x.amount, 0);
     const expSum = sumOf2('exp'), redSum = sumOf2('red');
     const li = [
@@ -1250,7 +1274,7 @@ function render() {
       ...ds.map(x => `<li>${DATED_TAG[x.kind]} ${x.date.getDate()} 日 ${esc(x.label)} ${fmt(x.amount)}</li>`)
     ].join('');
     const heads = [sum && '保費 ' + fmt(sum), expSum && '開銷 ' + fmt(expSum), redSum && '紅包 ' + fmt(redSum)].filter(Boolean);
-    return `<div class="month ${m === curM ? 'now' : ''}"><h3>${m} 月 ${heads.length ? `<small>${heads.join('<br>')}</small>` : ''}</h3>
+    return `<div class="month ${m === curM && Y === curY ? 'now' : ''}"><h3>${m} 月 ${heads.length ? `<small>${heads.join('<br>')}</small>` : ''}</h3>
       <ul>${li || '<li style="color:var(--muted)">—</li>'}</ul></div>`;
   }).join('');
 
