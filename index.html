@@ -94,6 +94,9 @@
   textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; font: 14px/1.5 Consolas, monospace; color: var(--ink); resize: vertical; }
   input, select { width: 100%; padding: 7px 8px; border: 1px solid var(--line); border-radius: 6px;
                   font-size: 16px; font-family: inherit; margin-top: 2px; background: #fff; }
+  /* 金額欄不顯示上下箭頭 */
+  input.no-spin { -moz-appearance: textfield; appearance: textfield; }
+  input.no-spin::-webkit-inner-spin-button, input.no-spin::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   button.btn { padding: 10px 16px; border: 0; border-radius: 6px; background: var(--primary); color: #fff;
                font-size: 15px; cursor: pointer; font-family: inherit; }
   button.btn.secondary { background: #fff; color: var(--ink); border: 1px solid var(--line); }
@@ -285,10 +288,10 @@
       <form class="grid" id="expForm">
         <input type="hidden" id="eId">
         <div><label>日期 *<input id="eDate" type="date" required></label></div>
-        <div><label>項目名稱 *<input id="eName" required placeholder="例：房屋稅"></label></div>
+        <div><label>項目名稱 *<input id="eName" required list="expNameList" placeholder="例：房屋稅"></label></div>
         <div><label>類別<input id="eCat" list="expCatList" placeholder="例：稅金"></label></div>
         <div><label>歸屬人<input id="eWho" list="expWhoList" placeholder="例：自己"></label></div>
-        <div><label>金額 *<input id="eAmt" type="number" min="0" required placeholder="例：8000"></label></div>
+        <div><label>金額 *<input id="eAmt" class="no-spin" type="number" inputmode="numeric" min="0" required placeholder="例：8000"></label></div>
         <div><label>付款方式<input id="ePay" list="expPayList" placeholder="例：信用卡"></label></div>
         <div><label>備註<input id="eNote"></label></div>
         <div style="display:flex;gap:8px">
@@ -296,8 +299,8 @@
           <button class="btn secondary" type="button" id="eCancel" style="display:none">取消</button>
         </div>
       </form>
-      <datalist id="expCatList"></datalist><datalist id="expWhoList"></datalist><datalist id="expPayList"></datalist>
-      <p class="hint">類別、歸屬人、付款方式可自由輸入，輸入過的會出現在下拉選單。</p>
+      <datalist id="expNameList"></datalist><datalist id="expCatList"></datalist><datalist id="expWhoList"></datalist><datalist id="expPayList"></datalist>
+      <p class="hint">項目名稱、類別、歸屬人、付款方式可自由輸入，輸入過的會出現在下拉選單。</p>
     </div>
     <div class="card">
       <div class="exp-range">
@@ -350,14 +353,14 @@
         <input type="hidden" id="iId">
         <div><label>保險公司<input id="iCompany" list="companyList" placeholder="例：國泰人壽"></label></div>
         <div><label>保單名稱 *<input id="iName" required placeholder="例：真安心醫療險"></label></div>
-        <div><label>被保險人<input id="iWho" list="peopleNames" placeholder="例：媽媽"></label></div>
+        <div><label>被保險人<input id="iWho" list="insWhoList" placeholder="例：媽媽"></label></div>
         <div><label>繳費方式<select id="iFreq">
           <option value="12">年繳</option><option value="6">半年繳</option>
           <option value="3">季繳</option><option value="1">月繳</option>
         </select></label></div>
         <div><label>繳款日期</label>
           <div style="display:flex;gap:6px"><select id="iMonth" required aria-label="繳款月份"></select><select id="iDay" aria-label="繳款日"></select></div></div>
-        <div><label>每期金額 *<input id="iAmt" type="number" min="0" required placeholder="例：12000"></label></div>
+        <div><label>每期金額 *<input id="iAmt" class="no-spin" type="number" inputmode="numeric" min="0" required placeholder="例：12000"></label></div>
         <div><label>繳費期滿日<input id="iEnd" type="date"></label></div>
         <div><label>備註<input id="iNote" placeholder="例：信用卡自動扣款"></label></div>
         <div style="display:flex;gap:8px">
@@ -367,6 +370,7 @@
       </form>
       <datalist id="peopleNames"></datalist>
       <datalist id="companyList"></datalist>
+      <datalist id="insWhoList"></datalist>
       <p class="hint">繳款日期：半年繳、季繳時選其中一期的日期即可，其他期會自動算出；月繳只需選日。</p>
       <p class="hint">繳費期滿日：最後一期繳完的日期。過了這天會標示「已繳清」，不再提醒，也不計入年繳總額。不填代表持續繳費。</p>
     </div>
@@ -401,7 +405,7 @@
       <h2>新增紅包對象</h2>
       <form class="grid" id="redForm">
         <div><label>姓名 *<input id="rName" required list="peopleNames" placeholder="可從人員名單選，也可直接輸入"></label></div>
-        <div><label>金額 *<input id="rAmt" type="number" min="0" required placeholder="例：2000"></label></div>
+        <div><label>金額 *<input id="rAmt" class="no-spin" type="number" inputmode="numeric" min="0" required placeholder="例：2000"></label></div>
         <div><label>份數<input id="rQty" type="number" min="1" value="1"></label></div>
         <div><label>備註<input id="rNote" placeholder="例：初二回娘家給"></label></div>
         <div><button class="btn" type="submit">加入</button></div>
@@ -1040,6 +1044,9 @@ function render() {
   const companies = new Set(['國泰人壽', '富邦人壽', '南山人壽', '新光人壽', '台灣人壽', '中國人壽', '凱基人壽', '全球人壽', '三商美邦人壽', '遠雄人壽', '安聯人壽', '保誠人壽']);
   data.insurance.forEach(i => i.company && companies.add(i.company));
   $('companyList').innerHTML = [...companies].map(c => `<option value="${esc(c)}">`).join('');
+  // 被保險人：輸入過的＋人員名單
+  $('insWhoList').innerHTML = [...new Set([...data.insurance.map(i => i.who), ...data.people.map(p => p.name)].filter(Boolean))]
+    .map(v => `<option value="${esc(v)}">`).join('');
 
   let insYear = 0;
   const activeIns = data.insurance.filter(i => !isPaidOff(i)); // 還在繳費的保單
@@ -1070,7 +1077,7 @@ function render() {
   $('redList').innerHTML = items.length ? items.map(i => `<tr class="${i.done ? 'done' : ''}">
       <td class="keep"><input type="checkbox" class="check" ${i.done ? 'checked' : ''} onchange="updRed('${i.id}','done',this.checked)"></td>
       <td><b>${esc(i.name)}</b></td>
-      <td class="num ${viewOnly ? '' : 'keep'}">${viewOnly ? fmt(i.amount) : `<input type="number" min="0" value="${i.amount}" style="width:110px;text-align:right" onchange="updRed('${i.id}','amount',this.value)">`}</td>
+      <td class="num ${viewOnly ? '' : 'keep'}">${viewOnly ? fmt(i.amount) : `<input class="no-spin" type="number" inputmode="numeric" min="0" value="${i.amount}" style="width:110px;text-align:right" onchange="updRed('${i.id}','amount',this.value)">`}</td>
       <td class="num ${viewOnly ? '' : 'keep'}">${viewOnly ? i.qty : `<input type="number" min="1" value="${i.qty}" style="width:70px;text-align:right" onchange="updRed('${i.id}','qty',this.value)">`}</td>
       <td class="num">${fmt(i.amount * i.qty)}</td>
       <td class="${viewOnly ? '' : 'keep'}">${viewOnly ? esc(i.note) : `<input value="${esc(i.note)}" onchange="updRed('${i.id}','note',this.value)">`}</td>
@@ -1091,6 +1098,7 @@ function render() {
   const sumOf = list => list.reduce((s, x) => s + x.amount, 0);
   const uniq = arr => [...new Set(arr.filter(Boolean))];
   const opts = arr => arr.map(v => `<option value="${esc(v)}">`).join('');
+  $('expNameList').innerHTML = opts(uniq(data.expenses.map(x => x.name)));
   $('expCatList').innerHTML = opts(uniq(data.expenses.map(x => x.cat)));
   $('expWhoList').innerHTML = opts(uniq([...data.expenses.map(x => x.who), ...data.people.map(p => p.name)]));
   $('expPayList').innerHTML = opts(uniq(data.expenses.map(x => x.pay)));
