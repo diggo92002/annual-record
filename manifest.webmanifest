@@ -1,6 +1,6 @@
 {
-  "name": "年度紀錄",
-  "short_name": "年度紀錄",
+  "name": "日常紀錄",
+  "short_name": "日常紀錄",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

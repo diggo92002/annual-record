@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>年度紀錄：生日・保險・紅包</title>
+<title>日常紀錄</title>
 <!-- 圖示：瀏覽器分頁、手機「加到主畫面」用（圖檔不在時不影響使用） -->
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1b6b4b">
-<meta name="apple-mobile-web-app-title" content="年度紀錄">
+<meta name="apple-mobile-web-app-title" content="日常紀錄">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
   :root {
@@ -219,7 +219,7 @@
 <div id="lockScreen">
   <form id="lockForm" class="lock-box" autocomplete="off">
     <img src="icon-192.png" alt="" width="72" height="72">
-    <h1>年度紀錄</h1>
+    <h1>日常紀錄</h1>
     <p id="lockMsg">請輸入 6 位數密碼</p>
     <input id="lockPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" aria-label="密碼">
     <button class="btn" type="submit">解鎖</button>
@@ -1024,14 +1024,14 @@ $('exportBtn').onclick = () => {
   const blob = new Blob([JSON.stringify(backupData(), null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = '年度紀錄-備份-' + tpeToday().replace(/-/g, '') + '.json'; // 台灣日期
+  a.download = '日常紀錄-備份-' + tpeToday().replace(/-/g, '') + '.json'; // 台灣日期
   a.click(); URL.revokeObjectURL(a.href);
 };
 // 檔案和文字共用：檢查格式、確認後覆蓋，成功回傳 true
 function importBackup(text, kind) {
   let d;
   try { d = JSON.parse(text.trim()); } catch (err) { d = null; }
-  if (!d || !d.people || !d.insurance || !d.events) { alert(kind + '格式不正確，請確認是完整的年度紀錄備份。'); return false; }
+  if (!d || !d.people || !d.insurance || !d.events) { alert(kind + '格式不正確，請確認是完整的日常紀錄備份。'); return false; }
   if (!confirm('匯入會覆蓋目前所有資料，確定嗎？')) return false;
   const keep = Object.fromEntries(data.people.map(p => [p.id, { idNo: p.idNo, phone: p.phone }])); // 備份裡沒有這兩欄，沿用目前同一人的
   d.people.forEach(p => { const k = keep[p.id]; if (k) { if (!p.idNo && k.idNo) p.idNo = k.idNo; if (!p.phone && k.phone) p.phone = k.phone; } });
