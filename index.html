@@ -42,7 +42,7 @@
   .lock-forgot { border: 0; background: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font: inherit; font-size: 13px; cursor: pointer; }
 
   /* 分頁列 */
-  nav { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: rgba(255, 255, 255, .92);
+  nav { display: flex; align-items: center; gap: 6px; padding: 5px 8px; background: rgba(255, 255, 255, .92);
         -webkit-backdrop-filter: saturate(1.4) blur(10px); backdrop-filter: saturate(1.4) blur(10px);
         box-shadow: 0 1px 0 var(--line), 0 4px 12px rgba(23, 35, 29, .04); position: sticky; top: 0; z-index: 5; }
   .tabs { display: flex; gap: 4px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -60,23 +60,23 @@
   .edit-toggle[aria-pressed="true"] { background: var(--primary); color: #fff; }
   .edit-toggle[hidden], .stats[hidden] { display: none; }
 
-  main { max-width: 1200px; margin: 0 auto; padding: 12px 12px 48px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 8px 8px 32px; }
   section { display: none; }
   section.active { display: block; animation: fadeIn .18s ease-out; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { section.active { animation: none; } }
 
-  .card { background: var(--card); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 10px; box-shadow: var(--shadow);
+  .card { background: var(--card); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 6px; box-shadow: var(--shadow);
           scroll-margin-top: 72px; /* 捲到卡片時不被固定的分頁列蓋住 */ }
-  .card h2 { margin: 0 0 10px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .card h2 { margin: 0 0 6px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
   .card h2::before { content: ''; width: 4px; height: 16px; border-radius: 2px; background: var(--primary); flex-shrink: 0; }
-  .card > p { color: var(--muted); font-size: 14px; margin: 0 0 12px; }
-  .form-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .card > p { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+  .form-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
   .form-head h2 { margin: 0; }
 
   /* 開銷：12 個月格子 */
-  .exp-months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-  .exp-months button { border: 1px solid var(--line); background: #fff; border-radius: var(--radius-sm); padding: 7px 4px; cursor: pointer;
+  .exp-months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  .exp-months button { border: 1px solid var(--line); background: #fff; border-radius: var(--radius-sm); padding: 5px 4px; cursor: pointer;
                        font-family: inherit; color: var(--ink); text-align: center; line-height: 1.3; transition: border-color .15s, background .15s; }
   .exp-months button:hover { border-color: var(--primary); }
   .exp-months button small { display: block; font-size: 12px; color: var(--muted); }
@@ -84,23 +84,23 @@
   .exp-months button.on { background: var(--primary); border-color: var(--primary); color: #fff; box-shadow: 0 4px 10px rgba(27, 107, 75, .25); }
   .exp-months button.on small { color: var(--primary-soft); }
   /* 圓餅圖：用 conic-gradient 畫，不需外部套件 */
-  .pie-wrap { display: flex; align-items: center; gap: 16px; }
+  .pie-wrap { display: flex; align-items: center; gap: 12px; }
   .pie-wrap table { flex: 1; min-width: 0; }
   .pie { width: 124px; height: 124px; border-radius: 50%; flex-shrink: 0; position: relative; box-shadow: 0 4px 12px rgba(23, 35, 29, .08); }
   .pie::after { content: ''; position: absolute; inset: 30%; background: var(--card); border-radius: 50%; } /* 中間挖空成甜甜圈 */
   .pie.none { display: none; }
   .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
   td.pct { color: var(--muted); font-size: 13px; text-align: right; white-space: nowrap; }
-  .exp-range { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .exp-range { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
   .exp-range input { width: auto; margin: 0; }
   .exp-range input.changed { border-color: var(--primary); background: var(--primary-soft); } /* 改過預設值時標綠 */
   .muted { color: var(--muted); font-size: 14px; }
-  .exp-filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; align-items: center; }
+  .exp-filters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 6px; align-items: center; }
   .exp-filters select { margin: 0; }
   .exp-filters select.on { border-color: var(--primary); background-color: var(--primary-soft); color: var(--primary); font-weight: bold; }
   button.small:disabled { opacity: .4; cursor: default; }
-  .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  .group h3 { margin: 0 0 8px; font-size: 14px; color: var(--muted); font-weight: normal; }
+  .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .group h3 { margin: 0 0 4px; font-size: 14px; color: var(--muted); font-weight: normal; }
   .seg { display: none; margin-left: auto; background: var(--bg); border-radius: 999px; padding: 3px; }
   .seg button { border: 0; background: none; color: var(--muted); padding: 4px 14px; font: inherit; font-size: 14px; cursor: pointer; border-radius: 999px; }
   .seg button.on { background: #fff; color: var(--primary); font-weight: bold; box-shadow: 0 1px 3px rgba(23, 35, 29, .12); }
@@ -110,21 +110,21 @@
   button.toggle[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: #fff; }
 
   /* 上方金額格 */
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 10px; }
-  .stat { background: var(--card); border-radius: var(--radius); padding: 12px 16px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 6px; margin-bottom: 6px; }
+  .stat { background: var(--card); border-radius: var(--radius); padding: 8px 12px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
   .stat .label { font-size: 13px; color: var(--muted); }
-  .stat .value { font-size: 24px; font-weight: bold; margin-top: 2px; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+  .stat .value { font-size: 24px; font-weight: bold; margin-top: 0; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
   .stat.total { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: #fff; }
   .stat.total::after { content: ''; position: absolute; right: -24px; top: -24px; width: 90px; height: 90px; border-radius: 50%; background: rgba(203, 231, 107, .18); }
   .stat.total .label { color: var(--primary-soft); }
   .stat.total .value { color: #fff; }
 
   /* 表單 */
-  form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+  form.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 6px; align-items: end; }
   label { font-size: 13px; color: var(--muted); display: block; }
   textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); font: 14px/1.5 Consolas, monospace; color: var(--ink);
              resize: vertical; background: #fff; }
-  input, select { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm);
+  input, select { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--radius-sm);
                   font-size: 16px; font-family: inherit; color: var(--ink); margin-top: 4px; background: #fff; transition: border-color .15s, box-shadow .15s; }
   input:hover, select:hover, textarea:hover { border-color: #cfd3c8; }
   input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: var(--ring); }
@@ -134,7 +134,7 @@
            background-repeat: no-repeat; background-position: right 10px center; }
   /* 日期欄：iPhone 預設把日期置中、高度也不同，改成跟其他欄位一樣靠左、等高 */
   @supports (-webkit-touch-callout: none) { /* 只有 iPhone／iPad 套用，電腦版維持原樣（保留日曆圖示） */
-    input[type="date"] { -webkit-appearance: none; appearance: none; text-align: left; min-height: 41px; }
+    input[type="date"] { -webkit-appearance: none; appearance: none; text-align: left; min-height: 39px; }
     input[type="date"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
   }
   /* 自製下拉清單 */
@@ -169,7 +169,7 @@
 
   /* 表格 */
   table { width: 100%; border-collapse: collapse; }
-  th, td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; font-size: 15px; }
+  th, td { padding: 6px 6px; border-bottom: 1px solid var(--line); text-align: left; font-size: 15px; }
   th { font-size: 13px; color: var(--muted); font-weight: normal; background: #fbfbf8; }
   th:first-child { border-top-left-radius: 8px; } th:last-child { border-top-right-radius: 8px; }
   tbody tr { transition: background .12s; }
@@ -179,7 +179,7 @@
   th, td.nowrap { white-space: nowrap; }
   .table-wrap { overflow-x: auto; }
   td input { margin: 0; padding: 6px 8px; }
-  .empty { color: var(--muted); text-align: center; padding: 18px 10px; }
+  .empty { color: var(--muted); text-align: center; padding: 12px 10px; }
 
   /* 標籤 */
   .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; line-height: 1.6; font-weight: bold; vertical-align: 1px; }
@@ -191,28 +191,28 @@
   .tag.paid { background: var(--line); color: var(--muted); }
 
   /* 總覽 */
-  .ov-year { margin-bottom: 10px; }
+  .ov-year { margin-bottom: 6px; }
   .ov-year select { width: auto; min-width: 130px; font-weight: bold; color: var(--primary); margin: 0; background-color: #fff; border-color: transparent; box-shadow: var(--shadow); }
-  label.chk-line { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); padding: 10px 0; cursor: pointer; }
-  .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; grid-auto-rows: 1fr; } /* 每格高度一樣，以最高的為準 */
-  .month { background: #fbfbf8; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+  label.chk-line { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--ink); padding: 6px 0; cursor: pointer; }
+  .months { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; grid-auto-rows: 1fr; } /* 每格高度一樣，以最高的為準 */
+  .month { background: #fbfbf8; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
   .month.now { background: linear-gradient(160deg, var(--primary) 0%, var(--primary-dark) 100%); border-color: var(--primary); color: #fff;
                box-shadow: 0 6px 16px rgba(27, 107, 75, .28); } /* 當月反白 */
   .month.now h3 small { color: var(--lime); }
   .month.now li[style] { color: rgba(255,255,255,.7) !important; }
   .month.now .tag { background: rgba(255, 255, 255, .18); color: #fff; }
-  .month h3 { margin: 0 0 6px; font-size: 16px; display: flex; justify-content: space-between; gap: 6px; }
+  .month h3 { margin: 0 0 4px; font-size: 16px; display: flex; justify-content: space-between; gap: 6px; }
   .month h3 small { color: var(--primary); font-weight: normal; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
   .month ul { list-style: none; padding: 0; margin: 0; font-size: 14px; }
-  .month li { padding: 2px 0; }
+  .month li { padding: 1px 0; }
   #upcoming td { border-bottom: 1px dashed var(--line); }
   #upcoming tr:last-child td { border-bottom: 0; }
   #upcoming td:first-child { color: var(--muted); font-variant-numeric: tabular-nums; }
 
   .total-row td { font-weight: bold; border-top: 2px solid var(--primary); background: #f4f8f4; }
   .row-actions { white-space: nowrap; text-align: right; }
-  .hint { font-size: 13px; color: var(--muted); margin: 8px 0 0; }
-  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .hint { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+  .toolbar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
   .toolbar input { width: auto; margin: 0; }
   .check { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); cursor: pointer; }
   tr.done td { color: var(--muted); text-decoration: line-through; }
@@ -229,17 +229,17 @@
     .tabs button .full { display: none; }   /* 手機用短名稱：人員、保險 */
     .tabs button .short { display: inline; }
     .edit-toggle { padding: 5px 11px; font-size: 13px; }
-    main { padding: 6px 6px 40px; }
-    .card { padding: 10px 12px; margin-bottom: 6px; border-radius: 12px; }
-    .card h2 { margin-bottom: 8px; }
+    main { padding: 4px 4px 32px; }
+    .card { padding: 8px 10px; margin-bottom: 4px; border-radius: 12px; }
+    .card h2 { margin-bottom: 5px; }
     .card h2::before { height: 14px; }
-    .stats { gap: 6px; margin-bottom: 6px; grid-template-columns: 1fr 1fr; }
-    .stat { padding: 9px 12px; border-radius: 12px; }
+    .stats { gap: 4px; margin-bottom: 4px; grid-template-columns: 1fr 1fr; }
+    .stat { padding: 6px 10px; border-radius: 12px; }
     .stat .value { font-size: 20px; }
-    .ov-year { margin-bottom: 6px; }
-    form.grid { gap: 8px; grid-template-columns: 1fr 1fr; }
+    .ov-year { margin-bottom: 4px; }
+    form.grid { gap: 6px; grid-template-columns: 1fr 1fr; }
     .exp-months { grid-template-columns: repeat(4, 1fr); gap: 4px; }
-    .exp-filters { grid-template-columns: 1fr 1fr; gap: 6px; }
+    .exp-filters { grid-template-columns: 1fr 1fr; gap: 4px; }
     .exp-filters select { padding: 6px 28px 6px 8px; font-size: 15px; }
     .exp-range input { flex: 1; min-width: 0; padding: 7px 6px; font-size: 15px; }
     .exp-range { gap: 4px; }
@@ -250,11 +250,11 @@
     .group:not(.on) { display: none; }   /* 手機一次只看一組，用右上切換 */
     .pie-wrap { gap: 12px; }
     .card h2, .form-head h2 { font-size: 15px; }
-    .form-head { margin-bottom: 8px; }
-    .exp-months button { padding: 4px 2px; line-height: 1.25; border-radius: 8px; }
+    .form-head { margin-bottom: 5px; }
+    .exp-months button { padding: 3px 2px; line-height: 1.25; border-radius: 8px; }
     .exp-months button small { font-size: 11px; }
-    .months { gap: 6px; }
-    .month { padding: 8px 10px; }
+    .months { gap: 4px; }
+    .month { padding: 6px 8px; }
     table.no-rwd td { padding: 6px 4px; font-size: 14px; }
     td.pct { font-size: 12px; }
     .hint { font-size: 12px; }
@@ -262,7 +262,7 @@
     /* 條列式：第一行「標題＋金額」，第二行是灰色小字的其他資訊和按鈕 */
     table.rwd, table.rwd tbody { display: block; width: 100%; }
     table.rwd thead { display: none; }
-    table.rwd tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 11px 4px;
+    table.rwd tr { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 7px 4px;
                    border-bottom: 1px solid var(--line); }
     table.rwd tr:last-child { border-bottom: 0; }
     table.rwd tr::after { content: ''; flex-basis: 100%; height: 0; order: 3; } /* 換行：標題列和資訊列分開 */
@@ -291,7 +291,7 @@
   .edit-toggle:hover { background: rgba(255, 255, 255, .12); }
   .edit-toggle[aria-pressed="true"] { background: var(--lime); color: var(--ink); border-color: var(--lime); }
   /* 分頁列下方延伸一條綠色色帶，金額格浮在上面 */
-  body:not(.locked) { background: linear-gradient(var(--primary) 0, var(--primary) 130px, var(--bg) 130px) no-repeat, var(--bg); }
+  body:not(.locked) { background: linear-gradient(var(--primary) 0, var(--primary) 132px, var(--bg) 132px) no-repeat, var(--bg); }
   .ov-year select { background-color: rgba(255, 255, 255, .14); color: #fff; box-shadow: none; border-color: rgba(255, 255, 255, .3);
                     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23ffffff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
   .ov-year select option { color: var(--ink); }
@@ -313,7 +313,7 @@
   .lock-forgot { color: var(--muted); }
 
   @media (max-width: 600px) {
-    body:not(.locked) { background: linear-gradient(var(--primary) 0, var(--primary) 110px, var(--bg) 110px) no-repeat, var(--bg); }
+    body:not(.locked) { background: linear-gradient(var(--primary) 0, var(--primary) 100px, var(--bg) 100px) no-repeat, var(--bg); }
     table.rwd tr.total-row { background: var(--primary-soft); }
   }
 </style>
